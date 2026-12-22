@@ -7,7 +7,7 @@
     <meta name="theme-color" content="#153a62" />
     <meta
       name="description"
-      content="Unwrap a snowy surprise and play with every detail of a little holiday kitchen."
+      content="Unwrap a little kitchen or win your gift in a 3D claw machine."
     />
     <link rel="preload" href="vendor/caveat.woff2" as="font" type="font/woff2" crossorigin />
     <meta name="gift" content="GIFT_DATA">
@@ -332,6 +332,41 @@
     @media(max-height:500px){#dedication{display:none}}
     #gift-link:not([href]){cursor:default}
     #gift-link:focus-visible{outline-offset:8px}
+    .machine #forest{background:radial-gradient(ellipse at 50% 35%,#dfedff99,transparent 71%),linear-gradient(180deg,#7ea9df 0%,#9ecafa 48%,#b5d8ff 72%,#dcedff 88%,#acccf1)}
+    .machine #forest:after{content:'';position:absolute;inset:0;background:radial-gradient(ellipse at 50% 81%,#ffffff70,transparent 45%)}
+    .machine.editing #forest{background:radial-gradient(ellipse at 30% 40%,#d3eaff,transparent 56%),linear-gradient(#709fdb,#b7d9ff 72%,#e6f4ff 89%,#b6d2fa)}
+    .machine #dedication,.machine.editing #arcade-controls,.machine.editing #player,.machine.reading #player{display:none}
+    .machine.reading #arcade-controls{visibility:hidden}
+    .machine #stage:focus{outline:none}
+    #player{position:absolute;top:24px;left:28px;max-width:28vw;font:600 clamp(1.7rem,3.8vw,3rem)/1.08 Caveat,cursive;overflow-wrap:anywhere;color:#233f70;pointer-events:none}
+    .preview #player{display:none}
+    #arcade-controls{position:absolute;bottom:max(15px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);color:#1e3867;width:max-content;max-width:100%;padding:0 6px;text-align:center}
+    #aim-status{font-size:1rem;font-weight:650;line-height:1.35;min-height:1.4em;margin-bottom:10px}
+    .pad{display:flex;align-items:center;gap:7px;justify-content:center}
+    .pad button{border:1.5px solid #fff9;border-radius:16px;background:linear-gradient(#fff,#e4edff);box-shadow:0 4px 0 #7999cf,0 6px 10px #31559133;width:48px;height:44px;display:grid;place-items:center;font-weight:700;color:#284370}
+    .pad svg{stroke-width:2.5}
+    .pad button:active{transform:translateY(3px);box-shadow:0 1px 0 #7999cf}
+    .pad button:hover{filter:brightness(1.045)}
+    .pad button:disabled{opacity:.68;cursor:default}
+    .pad #drop{background:linear-gradient(#ff79ad,#e44086);box-shadow:0 4px 0 #a72c65,0 6px 10px #8f2f6344;width:109px;color:white;font-size:1.075rem;text-shadow:0 1px 2px #99265a99;display:flex;align-items:center;justify-content:center;gap:7px}
+    .pad #drop:active{box-shadow:0 1px #a72c65}
+    #restart{position:fixed;right:calc(100% + 13px);width:44px;border-radius:50%}
+    #aimed{position:absolute;clip-path:inset(100%);height:1px;width:1px;overflow:hidden}
+    @media(max-width:670px){
+     #player{left:16px;top:22px;max-width:calc(100% - 190px);font-size:1.48rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
+     #arcade-controls{bottom:max(20px,env(safe-area-inset-bottom))}
+     .pad {gap:6px}
+     .pad button{width:clamp(39px,11vw,48px)}
+     .pad #drop{width:clamp(80px,24vw,104px)}
+     #restart{position:static;width:clamp(34px,10vw,44px)}
+     #aim-status{font-size:.92rem}
+     .pad #drop svg{display:none}
+    }
+    @media(max-height:500px) and (min-width:560px){
+      #arcade-controls{bottom:13px}
+      #aim-status{font-size:.87rem;margin-bottom:4px}
+      .pad button{height:36px}
+    }
     </style>
   </head>
   <body>
@@ -378,7 +413,20 @@
     <div class="inside" id="guide">Open the little red gift on the bar</div>
     <div id="tip" hidden></div>
     <div id="keys" hidden role="status"></div>
-    <dialog id="surprise" aria-label="Gift card">
+    <div id="player"></div>
+    <div id="arcade-controls" hidden>
+      <div id="aim-status" role="status"></div>
+      <span id="aimed" aria-live="polite"></span>
+      <div class="pad">
+        <button id="restart" title="Play again" aria-label="Play again" hidden><svg viewBox="0 0 24 24"><path d="M5 10a8 8 0 1 1 1 7M5 4v6h6"/></svg></button>
+        <button data-move="Left" aria-label="Move left"><svg viewBox="0 0 24 24"><path d="M20 12H4m7-7-7 7 7 7"/></svg></button>
+        <button data-move="Up" aria-label="Move back"><svg viewBox="0 0 24 24"><path d="M12 20V4m-7 7 7-7 7 7"/></svg></button>
+        <button data-move="Down" aria-label="Move forward"><svg viewBox="0 0 24 24"><path d="M12 4v16m-7-7 7 7 7-7"/></svg></button>
+        <button data-move="Right" aria-label="Move right"><svg viewBox="0 0 24 24"><path d="M4 12h16m-7-7 7 7-7 7"/></svg></button>
+        <button id="drop"><svg viewBox="0 0 24 24"><path d="M5 2h14M12 2v5M9 10V7h6v3zM9 10l-5 5 3 6 2-1M15 10l5 5-3 6-2-1M12 10v6"/></svg><span id="drop-label">Grab</span></button>
+      </div>
+    </div>
+    <dialog id="surprise"  aria-label="Gift card">
       <a id="gift-link" target="_blank" rel="noopener noreferrer"></a>
       <button id="put-back">
         <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4l12 12M4 16 16 4" /></svg>Back to kitchen

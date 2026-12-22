@@ -78,3 +78,22 @@ test('Sharing takes a snapshot that can be opened after the draft changes', () =
   assert.equal(decodeGift(url).message, 'First version')
   assert.notEqual(url, encodeGift(draft))
 })
+test('Claw gifts carry the format and card through links and offline files', () => {
+  const message = {
+    ...original,
+    format: 'claw',
+    to: 'Robin',
+    from: 'Alex',
+    message: 'A prize! 🎉',
+    ribbon: 2,
+  }
+  const encoded = encodeGift(message)
+  assert.deepEqual(decodeGift(encoded), message)
+  assert.equal(giftPage('<meta content="GIFT_DATA">', message), '<meta content="' + encoded + '">')
+  assert.throws(() => encodeGift({ ...message, format: 'unknown' }))
+})
+test('Legacy kitchen links still open and keep their original URL', () => {
+  const old = btoa(JSON.stringify([1, 'A', 'B', 'Hi', '', 0])).replace(/=+$/, '')
+  assert.deepEqual(decodeGift(old), { ...empty, to: 'A', from: 'B', message: 'Hi' })
+  assert.equal(encodeGift({ ...decodeGift(old), format: 'kitchen' }), old)
+})

@@ -24,6 +24,7 @@ function readDraft() {
       old &&
       Object.keys(limits).every((k) => typeof old[k] === 'string' && old[k].length <= limits[k]) &&
       Number.isInteger(old.ribbon) &&
+      (!old.format || ['claw', 'kitchen'].includes(old.format)) &&
       ribbons[old.ribbon]
     )
       return old
@@ -31,6 +32,7 @@ function readDraft() {
   return original
 }
 function route() {
+  if (location.hash === '#claw') return { mode: 'receive', data: { ...original, format: 'claw' } }
   if (location.hash === '#example') return { mode: 'receive', data: original }
   if (!location.hash || location.hash === '#create')
     return { mode: 'edit', data: location.hash === '#create' ? empty : readDraft() }
@@ -160,7 +162,7 @@ const Scene = forwardRef(function Scene({ data, mode, onPreview }, frame) {
     <iframe
       ref={frame}
       allow="fullscreen; autoplay"
-      title="Interactive winter gift"
+      title={data.format === 'claw' ? 'Interactive claw machine' : 'Interactive winter gift'}
       className={'scene ' + (loaded ? 'loaded' : '')}
       srcDoc={page}
     />
@@ -169,6 +171,7 @@ const Scene = forwardRef(function Scene({ data, mode, onPreview }, frame) {
 function Editor({ draft, setDraft, onWrap, onPreview }) {
   const [error, setError] = useState('')
   const urlField = useRef(null)
+  const colorLabel = draft.format === 'claw' ? 'Gift box color' : 'Ribbon color'
   const change = (field) => (e) => {
     const value = e.target.value
     if (field === 'url') setError('')
@@ -190,7 +193,25 @@ function Editor({ draft, setDraft, onWrap, onPreview }) {
     >
       <Sprig />
       <h1>Make a gift</h1>
-      <p className="lead">Hide a note and a link in a tiny winter kitchen.</p>
+      <div className="formats" role="group" aria-label="Gift format">
+        {['kitchen', 'claw'].map((format) => (
+          <button
+            type="button"
+            key={format}
+            aria-pressed={(draft.format || 'kitchen') === format}
+            onClick={() => setDraft({ ...draft, format })}
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              {format === 'claw' ? (
+                <path d="M5 2h14M12 2v5M9 10V7h6v3zM9 10l-5 5 3 6 2-1M15 10l5 5-3 6-2-1M12 10v6" />
+              ) : (
+                <path d="M2 11L12 3l10 8M5 9v12h14V9M10 21v-8h4v8M17 7V3h2v6" />
+              )}
+            </svg>
+            {format === 'claw' ? 'Claw machine' : 'Winter kitchen'}
+          </button>
+        ))}
+      </div>
       <div className="pair">
         <label>
           To
@@ -271,8 +292,8 @@ function Editor({ draft, setDraft, onWrap, onPreview }) {
           {error}
         </p>
       )}
-      <div className="colors" role="group" aria-label="Ribbon color">
-        <strong>Ribbon color</strong>
+      <div className="colors" role="group" aria-label={colorLabel}>
+        <strong>{colorLabel}</strong>
         <div>
           {ribbons.map((item, i) => (
             <button
@@ -311,7 +332,10 @@ function Share({ data, onEdit, onNew, onPreview }) {
   const linkField = useRef(null)
   const giftUrl = base + '#gift=' + encodeGift(data)
   const canShare = Boolean(navigator.share)
-  const fileName = 'Winter-Gift' + (data.to ? '-' + data.to.replace(/[^\p{L}\p{N}]+/gu, '-') : '') + '.html'
+  const fileName =
+    (data.format === 'claw' ? 'Claw-Gift' : 'Winter-Gift') +
+    (data.to ? '-' + data.to.replace(/[^\p{L}\p{N}]+/gu, '-') : '') +
+    '.html'
   function makeFile() {
     return new File([giftPage(template, data)], fileName, { type: 'text/html' })
   }
@@ -339,7 +363,10 @@ function Share({ data, onEdit, onNew, onPreview }) {
   }
   async function share() {
     try {
-      await navigator.share({ url: giftUrl, title: 'A little winter gift' })
+      await navigator.share({
+        url: giftUrl,
+        title: data.format === 'claw' ? 'Catch your gift!' : 'A little winter gift',
+      })
       setNotice('Gift link shared.')
     } catch (e) {
       if (e.name !== 'AbortError') setNotice('Use Copy link to share your gift instead.')
@@ -349,9 +376,7 @@ function Share({ data, onEdit, onNew, onPreview }) {
     <section className="paper result">
       <Sprig />
       <h1>All wrapped!</h1>
-      <p className="lead">
-        {data.to ? 'Your gift for ' + data.to + ' is ready.' : 'Your winter gift is ready.'}
-      </p>
+      <p className="lead">{data.to ? 'Your gift for ' + data.to + ' is ready.' : 'Your gift is ready.'}</p>
       <h2>Share your gift link</h2>
       <p>Anyone with the link can open your gift and read your note without signing in.</p>
       <div className="copy">
@@ -455,15 +480,15 @@ function App() {
       </main>
     )
   return (
-    <main className={editing ? 'studio' : 'viewer'}>
-      <Scene ref={frame} data={data} mode={mode} onPreview={preview} />
+    <main className={(editing ? 'studio' : 'viewer') + (data.format === 'claw' ? ' arcade' : '')}>
+      <Scene key={data.format || 'kitchen'} ref={frame} data={data} mode={mode} onPreview={preview} />
       {editing && (
         <>
           <Logo />
           <div className="layout">
             <div id="preview-space">
               <button className="preview" onClick={() => preview(true)}>
-                Preview gift
+                {data.format === 'claw' ? 'Play a round' : 'Preview gift'}
                 <svg viewBox="0 0 62 56" aria-hidden="true">
                   <path d="M3 48Q26 57 42 39Q54 22 37 23C22 23 30 55 49 34Q61 20 48 4M43 20L47 3L60 13" />
                 </svg>

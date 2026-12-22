@@ -640,3 +640,87 @@ textarea {
     transition: none !important;
   }
 }
+.formats {
+  display: flex;
+  gap: 6px;
+  margin: 16px 0 18px;
+  border: 1px solid #d5ccba;
+  border-radius: 12px;
+  padding: 4px;
+  background: #f3ecdc;
+}
+.formats button {
+  display: flex;
+  align-items: center;
+  justify-content: center;
+  gap: 6px;
+  min-height: 42px;
+  flex: 1;
+  font-size: 0.92rem;
+  font-weight: 800;
+  border-radius: 8px;
+  white-space: nowrap;
+}
+.formats button:hover {
+  background: #fffbef;
+}
+.formats button[aria-pressed='true'] {
+  background: var(--ink);
+  color: #fffdf5;
+  box-shadow: 0 2px 3px #20140e20;
+}
+.arcade {
+  --ink: #29456e;
+  --red: #b82e5a;
+  --paper: #fffaf6;
+  --dark: #233d70;
+}
+.arcade .paper {
+  box-shadow:
+    0 3px #e7c7cf,
+    0 6px #fff3fa,
+    0 8px #ddb5c2,
+    0 22px 52px #30529340;
+}
+.arcade .paper:before {
+  border-color: #d29cb8;
+}
+.arcade .formats {
+  background: #eeedf6;
+  border-color: #cdd5e9;
+}
+.arcade .brand {
+  color: #fff;
+  text-shadow: 0 2px 5px #30548982;
+}
+.arcade .primary {
+  box-shadow: 0 3px #86224b;
+}
+.arcade .preview {
+  top: calc(50svh + 34svh - 80px);
+}
+@media (max-width: 780px) {
+  .arcade .preview {
+    top: auto;
+    bottom: 6px;
+  }
+  .studio.arcade {
+    background: #d7eaff;
+    --sky: clamp(360px, 65vw, 465px);
+  }
+  .formats button {
+    font-size: 0.87rem;
+    gap: 4px;
+  }
+  .formats svg {
+    width: 18px;
+  }
+}
+@media (max-width: 380px) {
+  .formats button {
+    font-size: 0.81rem;
+  }
+  .formats svg {
+    display: none;
+  }
+}

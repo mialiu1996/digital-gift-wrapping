@@ -5,6 +5,7 @@ import { pi, ease, clamp, shade, group, texture, face } from './model.js'
 import { makeSurprise } from './surprise.js'
 import { makeGift } from './gift.js'
 import { resizeSnow, snow, ping, shower } from './winter.js'
+import { playClaw } from './claw.js'
 import { makeRoom } from './room.js'
 const giftCode = document.querySelector('meta[name=gift]').content
 const initial = giftCode === 'GIFT_DATA' ? original : decodeGift(giftCode)
@@ -31,6 +32,33 @@ async function start() {
   scene.environmentIntensity = 0.58
   env.dispose()
   studio.dispose()
+  if (window !== window.parent) {
+    // Use the entire React view for fullscreen so the editor and exit controls stay available.
+    const owner = window.parent.document
+    $('full').hidden = !owner.fullscreenEnabled
+    $('full').onclick = () =>
+      owner.fullscreenElement ? owner.exitFullscreen() : owner.documentElement.requestFullscreen()
+    const updateFull = () => {
+      const label = owner.fullscreenElement ? 'Exit full screen' : 'Full screen'
+      $('full').title = label
+      $('full').setAttribute('aria-label', label)
+    }
+    owner.addEventListener('fullscreenchange', updateFull)
+    addEventListener('pagehide', () => owner.removeEventListener('fullscreenchange', updateFull))
+  } else {
+    if (!document.fullscreenEnabled) $('full').hidden = true
+    $('full').onclick = () =>
+      document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()
+    document.onfullscreenchange = () => {
+      let label = document.fullscreenElement ? 'Exit full screen' : 'Full screen'
+      $('full').title = label
+      $('full').setAttribute('aria-label', label)
+    }
+  }
+  if (initial.format === 'claw') {
+    await document.fonts.load('600 64px Caveat').catch(() => {})
+    return playClaw({ renderer, scene, camera, canvas, initial })
+  }
   const hemi = new T.HemisphereLight(0xfffaff, 0xffdbcd, 1.08)
   const sun = new T.DirectionalLight(0xffebcc, 2.13)
   sun.position.set(4, 10, 7)
@@ -173,27 +201,6 @@ async function start() {
   const zBy = (f) => (zoom = clamp(zoom * f, 0.76, 2.55))
   $('plus').onclick = () => zBy(1.22)
   $('minus').onclick = () => zBy(1 / 1.22)
-  if (window !== window.parent) {
-    // Use the entire React view for fullscreen so the editor and exit controls stay available.
-    const owner = window.parent.document
-    $('full').hidden = !owner.fullscreenEnabled
-    $('full').onclick = () =>
-      owner.fullscreenElement ? owner.exitFullscreen() : owner.documentElement.requestFullscreen()
-    owner.addEventListener('fullscreenchange', () => {
-      const label = owner.fullscreenElement ? 'Exit full screen' : 'Full screen'
-      $('full').title = label
-      $('full').setAttribute('aria-label', label)
-    })
-  } else {
-    if (!document.fullscreenEnabled) $('full').hidden = true
-    $('full').onclick = () =>
-      document.fullscreenElement ? document.exitFullscreen() : document.documentElement.requestFullscreen()
-    document.onfullscreenchange = () => {
-      let label = document.fullscreenElement ? 'Exit full screen' : 'Full screen'
-      $('full').title = label
-      $('full').setAttribute('aria-label', label)
-    }
-  }
   // Only update shadow maps while something in the scene is moving.
   renderer.shadowMap.autoUpdate = false
   let redrawUntil = performance.now() + 1200

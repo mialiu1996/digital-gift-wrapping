@@ -1,10 +1,10 @@
 # Snowpost
 
-Snowpost is a React gift creator with an interactive Three.js recipient experience. [Open the public creator](https://snowpost-winter-gifts.vercel.app/) or [try the original gift](https://snowpost-winter-gifts.vercel.app/#example). Neither requires an account.
+Snowpost is a React gift creator with an interactive Three.js recipient experience. [Open the public creator](https://snowpost-winter-gifts.vercel.app/), [play Lucky Claw](https://snowpost-winter-gifts.vercel.app/#claw) or [try the original gift](https://snowpost-winter-gifts.vercel.app/#example). No account is required.
 
 ## Make and share a gift
 
-Enter names, a note of up to 140 characters and an optional web address. The initial address is [Jakob Ulmestrand’s site](https://jakobulmestrand.com/). Change it, clear it, or start a new gift for a blank form. The ribbon and tag update while you edit. Preview the kitchen, then select **Wrap & share**.
+Choose **Winter kitchen** or **Claw machine**. Enter names, a note of up to 140 characters and an optional web address. The initial address is [Jakob Ulmestrand’s site](https://jakobulmestrand.com/). Change it, clear it, or start a new gift for a blank form. The preview updates as you edit. Try the experience, then select **Wrap & share**.
 
 - **Copy link** copies a public URL. **Share link** opens the system share sheet on supported devices. Anyone with the full link can read the message. The URL fragment contains the gift data and is decoded in the recipient’s browser. It is not encrypted. There is no public directory of gifts.
 - The private editor and downloaded editor generate the same public links. For an older private link, replace the part before `#gift=` with `https://snowpost-winter-gifts.vercel.app/` and keep the rest intact.
@@ -26,7 +26,15 @@ Use Node.js 18 or newer. From the project folder run `npm ci`, then `npm run dev
 - `src/scene/` contains the Three.js scene. The React component controls it through a same-origin frame. The downloaded gift uses this same scene independently.
 - `build.mjs` bundles the 3D page and the React app with esbuild. The result is a self-contained `dist/index.html` ready for static hosting. To export the unpersonalized original, run `node build.mjs --example` and open `dist/example.html`. The hosted route `/#example` also displays the original gift.
 
-## Explore
+## Play Lucky Claw
+
+Aim by tapping a prize, dragging the joystick, pressing the arrow keys or using the four direction buttons. Up moves toward the back row and down moves toward the front. Use the pink cabinet button, **Grab**, Space or Enter to catch the selected prize. Each play is free and the claw always grabs its target.
+
+Collect any of eight plush toys or go straight for the wrapped gift in the front row. The claw carries it to the prize chute and the personalized card opens with glitter. Dismiss the card to read it again or play another round. **Play again** restocks all the prizes.
+
+The cabinet is built in `src/scene/cabinet.js`, the plush models in `src/scene/plush.js`, and the game and input logic in `src/scene/claw.js`. Links use the original version 1 for kitchens and version 2 for claw machines. Both formats work as standalone HTML gifts.
+
+## Explore the winter kitchen
 
 Click or tap the gift. Open the fridge, touch the leaves or switch the yellow pendant off. Open the curtains, start the tap, pop the toast, flip the egg or boil the kettle. Try the wall, tiles and floor to change their finishes. Parts of one object, such as a pot and its lid, share an action.
 

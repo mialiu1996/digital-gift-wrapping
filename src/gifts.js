@@ -33,7 +33,10 @@ export function normalizeUrl(raw) {
 export function cleanGift(data) {
   if (!data || typeof data !== 'object' || !Number.isInteger(data.ribbon) || !ribbons[data.ribbon])
     throw Error('Invalid gift')
+  if (data.format !== undefined && data.format !== 'claw' && data.format !== 'kitchen')
+    throw Error('Invalid format')
   let result = { ribbon: data.ribbon }
+  if (data.format === 'claw') result.format = 'claw'
   for (let [field, max] of Object.entries(limits)) {
     if (typeof data[field] !== 'string' || data[field].length > max) throw Error('Invalid ' + field)
     result[field] = data[field]
@@ -47,8 +50,10 @@ export function cleanGift(data) {
 }
 // URL-safe UTF-8 data is portable across devices. This is encoding, not encryption.
 export function encodeGift(data) {
-  let { to, from, message, url, ribbon } = cleanGift(data)
-  let bytes = new TextEncoder().encode(JSON.stringify([1, to, from, message, url, ribbon]))
+  let { to, from, message, url, ribbon, format } = cleanGift(data)
+  let bytes = new TextEncoder().encode(
+    JSON.stringify([format === 'claw' ? 2 : 1, to, from, message, url, ribbon]),
+  )
   return btoa(String.fromCharCode(...bytes))
     .replaceAll('+', '-')
     .replaceAll('/', '_')
@@ -58,9 +63,9 @@ export function decodeGift(encoded) {
   if (!encoded || encoded.length > 5000 || !/^[a-z0-9_-]+$/i.test(encoded)) throw Error('Invalid gift')
   let bytes = Uint8Array.from(atob(encoded.replaceAll('-', '+').replaceAll('_', '/')), (c) => c.charCodeAt(0))
   let gift = JSON.parse(new TextDecoder('utf-8', { fatal: true }).decode(bytes))
-  if (!Array.isArray(gift) || gift[0] !== 1 || gift.length !== 6) throw Error('Invalid version')
+  if (!Array.isArray(gift) || ![1, 2].includes(gift[0]) || gift.length !== 6) throw Error('Invalid version')
   const [, to, from, message, url, ribbon] = gift
-  return cleanGift({ to, from, message, url, ribbon })
+  return cleanGift({ to, from, message, url, ribbon, format: gift[0] === 2 ? 'claw' : 'kitchen' })
 }
 export function giftPage(template, data) {
   return template.replace('content="GIFT_DATA"', 'content="' + encodeGift(data) + '"')

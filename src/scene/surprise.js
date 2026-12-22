@@ -28,7 +28,7 @@ function linesFor(ctx, text, maxWidth) {
 
 // A hollow box and a separate, pivoting lid. Keep the bow in the same family
 // as the large present, but reverse the paper and ribbon colors.
-function smallPresent(bar) {
+export function smallPresent(bar) {
   const parcel = group(bar, 0.028, 1.713, 1.077)
   parcel.rotation.y = 0.135
   const red = mat(0xc11026, 0.32, 0.11),
@@ -71,7 +71,7 @@ function smallPresent(bar) {
   bow.scale.setScalar(0.119)
   bow.rotation.y = 0.57
   const origin = group(parcel, 0, 0.51, 0)
-  return { parcel, hinge, origin }
+  return { parcel, hinge, origin, foil, red }
 }
 
 // Extra paper height keeps the note readable on small screens.
@@ -220,7 +220,7 @@ function makeCard(scene, data) {
 }
 
 export function makeSurprise(room, camera, environment, reduced, initial) {
-  const { parcel, hinge, origin } = smallPresent(room.bar)
+  const { parcel, hinge, origin } = room.present || smallPresent(room.bar)
   const dialog = document.querySelector('#surprise'),
     link = document.querySelector('#gift-link'),
     back = document.querySelector('#put-back')
@@ -295,7 +295,8 @@ export function makeSurprise(room, camera, environment, reduced, initial) {
     ping([988, 659], 0.045)
   }
   parcel.userData = { name: 'Open the little gift', action: show, note: 784 }
-  room.items.unshift(parcel)
+  if (room.present) back.lastChild.textContent = 'Back to game'
+  else room.items.unshift(parcel)
   dialog.addEventListener('cancel', (e) => {
     e.preventDefault()
     hide()
@@ -383,5 +384,5 @@ export function makeSurprise(room, camera, environment, reduced, initial) {
     document.body.classList.remove('reading')
     dialog.close()
   }
-  return { draw, personalize, dismiss, active: () => dialog.open }
+  return { draw, personalize, dismiss, show, active: () => dialog.open }
 }

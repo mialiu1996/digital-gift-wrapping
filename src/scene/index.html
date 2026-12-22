@@ -7,7 +7,7 @@
     <meta name="theme-color" content="#153a62" />
     <meta
       name="description"
-      content="Unwrap a little kitchen or win your gift in a 3D claw machine."
+      content="Unwrap a little kitchen, aim the claw or spin the reels for your gift."
     />
     <link rel="preload" href="vendor/caveat.woff2" as="font" type="font/woff2" crossorigin />
     <meta name="gift" content="GIFT_DATA">
@@ -344,7 +344,19 @@
     #player{position:absolute;top:24px;left:28px;max-width:28vw;font:600 clamp(1.7rem,3.8vw,3rem)/1.08 Caveat,cursive;overflow-wrap:anywhere;color:#233f70;pointer-events:none}
     .preview #player{display:none}
     #arcade-controls{position:absolute;bottom:max(15px,env(safe-area-inset-bottom));left:50%;transform:translateX(-50%);color:#1e3867;width:max-content;max-width:100%;padding:0 6px;text-align:center}
-    #aim-status{font-size:1rem;font-weight:650;line-height:1.35;min-height:1.4em;margin-bottom:10px}
+    #arcade-controls{width:min(100%,520px);font-family:Nunito,sans-serif}
+    .play-hint{display:flex;align-items:center;justify-content:center;gap:10px;margin-bottom:12px;font-size:.97rem;font-weight:750;line-height:1.27}
+    #play-count{background:#284776;color:#fff9fc;padding:5px 12px;border-radius:20px;white-space:nowrap;letter-spacing:.01em;font-size:.85rem;font-weight:850;font-variant-numeric:tabular-nums}
+    .bonus #play-count{background:#1b645c}
+    .pad button[data-move]{touch-action:none;user-select:none;-webkit-touch-callout:none}
+    .bonus .pad button[data-move]:disabled{opacity:.5}
+    #arcade-controls #drop{min-height:44px}
+    #arcade-controls.bonus #drop{box-shadow:0 4px 0 #a72c65,0 0 0 4px #fff9db}
+    @media(max-width:500px){
+      .play-hint{min-height:38px;gap:9px;margin:0 auto 9px;width:fit-content;padding:0 8px}
+      #aim-status{text-align:left;max-width:235px;text-wrap:pretty}
+      #play-count{font-size:.8rem;padding:5px 9px}
+    }
     .pad{display:flex;align-items:center;gap:7px;justify-content:center}
     .pad button{border:1.5px solid #fff9;border-radius:16px;background:linear-gradient(#fff,#e4edff);box-shadow:0 4px 0 #7999cf,0 6px 10px #31559133;width:48px;height:44px;display:grid;place-items:center;font-weight:700;color:#284370}
     .pad svg{stroke-width:2.5}
@@ -353,7 +365,7 @@
     .pad button:disabled{opacity:.68;cursor:default}
     .pad #drop{background:linear-gradient(#ff79ad,#e44086);box-shadow:0 4px 0 #a72c65,0 6px 10px #8f2f6344;width:109px;color:white;font-size:1.075rem;text-shadow:0 1px 2px #99265a99;display:flex;align-items:center;justify-content:center;gap:7px}
     .pad #drop:active{box-shadow:0 1px #a72c65}
-    #restart{position:fixed;right:calc(100% + 13px);width:44px;border-radius:50%}
+    #restart{position:static;width:44px;border-radius:50%}
     #aimed{position:absolute;clip-path:inset(100%);height:1px;width:1px;overflow:hidden}
     @media(max-width:670px){
      #player{left:16px;top:22px;max-width:calc(100% - 190px);font-size:1.48rem;white-space:nowrap;overflow:hidden;text-overflow:ellipsis}
@@ -367,7 +379,7 @@
     }
     @media(max-height:500px) and (min-width:560px){
       #arcade-controls{bottom:13px}
-      #aim-status{font-size:.87rem;margin-bottom:4px}
+      .play-hint{font-size:.87rem;margin-bottom:5px}
       .pad button{height:36px}
     }
     .designing #stage,.designing #snow{visibility:hidden}
@@ -402,6 +414,21 @@
     .designing:not(.machine) #forest{filter:blur(4px) brightness(.66);transform:scale(1.04)}
     body:not(.machine) .round,body:not(.machine) #close,body:not(.machine) #views{background:#360b0cca}
     @media(max-width:680px){#dedication{top:12%}}
+    body.reels #forest{width:100%;left:0;background:#b60e22}
+    .reels #forest:after{background:radial-gradient(ellipse at 50% 45%,transparent 42%,#52001346 100%)}
+    .reels #stage:focus{outline:none}
+    .reels #player{color:#fff3d4;text-shadow:0 2px 6px #620815}
+    .reels #dedication,.reels.editing #player,.reels.reading #player,.reels.editing #reel-controls{display:none}
+    .reels.reading #reel-controls{visibility:hidden}
+    .reels #cat{bottom:auto;left:0;width:0;transform:none}
+    #reel-controls{position:absolute;bottom:max(19px,env(safe-area-inset-bottom));width:100%;text-align:center;font:800 clamp(.89rem,2.4vh,1.08rem)/1.3 Nunito,sans-serif;pointer-events:none}
+    #reel-status{display:block;color:#fffae5;text-shadow:0 1px 3px #4e0202,0 1px 9px #800420;margin:0 auto 10px;padding:0 10px}
+    #reel-controls button{pointer-events:auto;background:linear-gradient(#fff9e4,#ffe4b2);color:#820e21;box-shadow:inset 0 1px white,0 3px #d79660,0 5px #770514,0 6px 12px #60051955;border-radius:32px;padding:0 28px;min-height:46px;font-weight:900;min-width:165px}
+    #reel-controls button:active{transform:translateY(3px);box-shadow:0 2px #770514}
+    #reel-controls button:hover{background:#fffaf0}
+    #reel-controls button:focus-visible{outline:3px solid white;outline-offset:6px}
+    #reel-controls #replay{min-width:0;margin-right:12px;padding:0 17px}
+    @media(max-height:500px){#reel-controls{bottom:10px}#reel-status{margin-bottom:5px}}
     </style>
   </head>
   <body>
@@ -452,8 +479,12 @@
     <div id="tip" hidden></div>
     <div id="keys" hidden role="status"></div>
     <div id="player"></div>
+    <div id="reel-controls" hidden>
+      <span role="status" id="reel-status"></span>
+      <button id="replay" hidden>Play again</button><button id="spin">Spin</button>
+    </div>
     <div id="arcade-controls" hidden>
-      <div id="aim-status" role="status"></div>
+      <div class="play-hint" role="status"><span id="play-count"></span><span id="aim-status"></span></div>
       <span id="aimed" aria-live="polite"></span>
       <div class="pad">
         <button id="restart" title="Play again" aria-label="Play again" hidden><svg viewBox="0 0 24 24"><path d="M5 10a8 8 0 1 1 1 7M5 4v6h6"/></svg></button>

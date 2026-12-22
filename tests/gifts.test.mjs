@@ -100,8 +100,8 @@ test('Legacy kitchen links still open and keep their original URL', () => {
   assert.deepEqual(decodeGift(old), { ...empty, to: 'A', from: 'B', message: 'Hi' })
   assert.equal(encodeGift({ ...decodeGift(old), format: 'kitchen' }), old)
 })
-test('Every yarn and patch combination survives both scenes and offline export', () => {
-  for (const format of ['kitchen', 'claw'])
+test('Every yarn and patch combination survives all three scenes and offline export', () => {
+  for (const format of ['kitchen', 'claw', 'reels'])
     for (const yarn of yarns.keys())
       for (const motif of motifs.keys()) {
         const draft = { ...original, format, yarn, motif, from: 'Mika' }
@@ -123,18 +123,19 @@ test('Personalized gifts carry only details for the selected type', () => {
     motif: 2,
     format: 'claw',
   }
-  for (const kind of ['note', 'music', 'file', 'video', 'voucher', 'code', 'link']) {
-    const sent = encodeGift({ ...draft, kind })
-    const data = decodeGift(sent)
-    assert.equal(data.kind || 'link', kind)
-    assert.equal(data.code, kind === 'code' ? 'Mock-A 21-ß' : undefined)
-    assert.equal(data.voucher, kind === 'voucher' ? draft.voucher : undefined)
-    assert.equal(data.url, ['voucher', 'note'].includes(kind) ? '' : original.url)
-    assert.equal(data.yarn, 3)
-    assert.equal(data.motif, 2)
-    assert.equal(data.format, 'claw')
-    assert.equal(encodeGift(data), sent)
-  }
+  for (const format of ['claw', 'reels'])
+    for (const kind of ['note', 'music', 'file', 'video', 'voucher', 'code', 'link']) {
+      const sent = encodeGift({ ...draft, kind, format })
+      const data = decodeGift(sent)
+      assert.equal(data.kind || 'link', kind)
+      assert.equal(data.code, kind === 'code' ? 'Mock-A 21-ß' : undefined)
+      assert.equal(data.voucher, kind === 'voucher' ? draft.voucher : undefined)
+      assert.equal(data.url, ['voucher', 'note'].includes(kind) ? '' : original.url)
+      assert.equal(data.yarn, 3)
+      assert.equal(data.motif, 2)
+      assert.equal(data.format, format)
+      assert.equal(encodeGift(data), sent)
+    }
   assert.equal(decodeGift(encodeGift({ ...empty, kind: 'code', code: '000-X' })).code, '000-X')
 })
 test('An incomplete code, voucher or media link cannot be shared', () => {
@@ -154,7 +155,7 @@ test('An incomplete code, voucher or media link cannot be shared', () => {
 test('Malformed version 3 payloads are rejected before rendering', () => {
   const raw = [3, '', '', '', '', 0, 1, 1, 2, 'code', 'DEMO']
   for (const [index, value] of [
-    [6, 3],
+    [6, 4],
     [7, yarns.length],
     [7, -1],
     [8, motifs.length],

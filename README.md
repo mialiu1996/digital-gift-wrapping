@@ -1,10 +1,10 @@
 # Snowpost
 
-Snowpost is a React gift creator with an interactive Three.js recipient experience. [Open the public creator](https://snowpost-winter-gifts.vercel.app/), [play Lucky Claw](https://snowpost-winter-gifts.vercel.app/#claw) or [try the original gift](https://snowpost-winter-gifts.vercel.app/#example). No account is required.
+Snowpost is a React gift creator with an interactive Three.js recipient experience. [Open the public creator](https://snowpost-winter-gifts.vercel.app/), [spin Lucky Reels](https://snowpost-winter-gifts.vercel.app/#reels), [play Lucky Claw](https://snowpost-winter-gifts.vercel.app/#claw) or [try the original gift](https://snowpost-winter-gifts.vercel.app/#example). No account is required.
 
 ## Make and share a gift
 
-1. Use the header to choose **Winter kitchen** or **Claw machine**. Switching wrappings keeps the current draft and knitted card design. Enter names and a message of up to 140 characters.
+1. Use the header to choose **Winter kitchen**, **Claw machine** or **Lucky reels**. Switching wrappings keeps the current draft and knitted card design. Enter names and a message of up to 140 characters.
 2. Choose a **Digital gift**. Add a web link, an existing gift card code with an optional redemption page, a song or playlist link, a video link, or a link to a file. Make sure the recipient has permission to access linked content. Snowpost does not host media. Choose **Personal voucher** to promise something like a skating date, or **Just a note** to send a greeting.
 3. Pick a gift box color. The winter kitchen pairs the paper with a coordinating striped bow. Select **Design card** to mix six knit colors with six embroidered illustrations. The live preview shows the names, message and selected design. **Preview card** plays the envelope animation and shows any gift actions. **Preview full gift** opens the kitchen or game.
 4. Choose **Wrap & share**. Return to **Design** or **Edit gift** to make changes before sending.
@@ -24,20 +24,26 @@ The private ChatGPT Site has its own deployment. Keep the public address stable 
 
 ## Run or modify the app
 
-Use Node.js 18 or newer. From the project folder run `npm ci`, then `npm run dev`. Visit http://127.0.0.1:8215/. Rebuild after edits with `npm run build` and refresh the browser. Run `npm test` to check sharing behavior.
+Use Node.js 18 or newer. From the project folder run `npm ci`, then `npm run dev`. Visit http://127.0.0.1:8215/. Rebuild after edits with `npm run build` and refresh the browser. Run `npm test` to check sharing behavior, claw accuracy and the four-play guarantees.
 
 - `src/App.jsx` contains the React editor, gift preview, share controls and recipient route.
 - `src/gifts.js` validates names, messages and HTTP or HTTPS destinations, encodes link snapshots, and fills the offline template.
 - `src/scene/` contains the Three.js scene. The React component controls it through a same-origin frame. The downloaded gift uses this same scene independently.
 - `build.mjs` bundles the 3D page and the React app with esbuild. The result is a self-contained `dist/index.html` ready for static hosting. To export the unpersonalized original, run `node build.mjs --example` and open `dist/example.html`. The hosted route `/#example` also displays the original gift.
 
+## Play Lucky Reels
+
+Pull the lever down, tap the machine, use **Spin**, or press Space or Enter. Match three wrapped gifts in the center row. Gift symbols earned on a spin stay locked while the other drums turn. Each round is free and can end on the first spin. By spin two at least one gift is locked, by spin three at least two are locked, and spin four always delivers all three. The prize appears from the front slot and opens the sender’s card. **Read gift** reopens the card and **Play again** starts a fresh round. Tap the walking cat to hear a meow.
+
+The cabinet, illustrated drum strips, and cat are built in `slotCabinet.js`, `reelArt.js` and `roamingCat.js` under `src/scene/`. See `reelRules.js` for the lock and spin rules and `reels.js` for the animation, controls and prize.
+
 ## Play Lucky Claw
 
-Aim by tapping a prize, dragging the joystick, pressing the arrow keys or using the four direction buttons. Up moves toward the back row and down moves toward the front. Use the pink cabinet button, **Grab**, Space or Enter to catch the selected prize. Each play is free and the claw always grabs its target.
+Aim by tapping or dragging across the prize bed, dragging the joystick, using the arrow keys or holding a direction button. Up moves toward the back row and down moves toward the front. Use the pink cabinet button, **Grab**, Space or Enter to drop the claw. Center the ring on the prize and let the claw settle. An off-center grip or moving grab can slip during the lift. The grip gets more forgiving after unsuccessful plays. After three plays without the gift, including plush catches, the claw lines up automatically and the next grab wins the gift.
 
-Collect any of eight plush toys or go straight for the wrapped gift in the front row. The claw carries it to the prize chute and the personalized card opens with glitter. Dismiss the card to read it again or play another round. **Play again** restocks all the prizes.
+Catch a plush toy or go straight for the wrapped gift in the front row. The claw carries it to the prize chute and the personalized card opens with glitter. Dismiss the card to read it again or play another round. **Play again** restocks all the prizes.
 
-The cabinet is built in `src/scene/cabinet.js`, the plush models in `src/scene/plush.js`, and the game and input logic in `src/scene/claw.js`. Original kitchen and claw links (versions 1 and 2) remain supported. Version 3 adds the scene, yarn, illustration, gift type and optional code or voucher. Both scenes also work as standalone HTML gifts.
+The cabinet is built in `src/scene/cabinet.js`, the plush models in `src/scene/plush.js`, and the game and input logic in `src/scene/claw.js`. Original kitchen and claw links (versions 1 and 2) remain supported. Version 3 adds the scene, yarn, illustration, gift type and optional code or voucher. All three scenes also work as standalone HTML gifts.
 
 ## Explore the winter kitchen
 
@@ -49,7 +55,7 @@ Press Enter to open. In the kitchen, use arrow keys to select objects and Enter 
 
 ## The little gift on the bar
 
-Click the red present to open the lid and release gold glitter. A red envelope with a heart seal rises from the box. Its flap opens, the knitted card slides out, and the envelope drops away as the card turns toward you. The claw machine uses the same reveal from its prize chute. See `src/scene/letter.js` for the hinged paper and flight timing. Reduced motion skips the flight. If the sender added a link, clicking the card opens it in a new tab. Use Back to kitchen, tap outside the card or press Escape to return. You can reopen it as often as you like.
+Click the red present to open the lid and release gold glitter. A red envelope with a heart seal rises from the box. Its flap opens, the knitted card slides out, and the envelope drops away as the card turns toward you. Both games use the same reveal from their prize chutes. See `src/scene/letter.js` for the hinged paper and flight timing. Reduced motion skips the flight. If the sender added a link, clicking the card opens it in a new tab. Use Back to kitchen, tap outside the card or press Escape to return. You can reopen it as often as you like.
 
 Three.js renders the card in a second pass so it stays legible at every camera angle. A native link sits over the printed face for keyboard and touch access. The card and room are available offline. Following the link requires a connection.
 

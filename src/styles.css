@@ -1158,3 +1158,18 @@ form.paper .primary,
     max-width: 1.2em;
   }
 }
+
+.formats .short-label {
+  display: none;
+}
+@media (min-width: 781px) and (max-width: 1010px), (max-width: 500px) {
+  .formats .full-label {
+    display: none;
+  }
+  .formats .short-label {
+    display: inline;
+  }
+}
+.studio.reels .preview {
+  left: 50%;
+}

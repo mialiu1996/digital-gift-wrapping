@@ -257,7 +257,7 @@ function kitten(reduced) {
 }
 // A rising and falling vowel for older browsers without Ogg support.
 let voice
-function synthMeow() {
+export function synthMeow() {
   const Audio = window.AudioContext || window.webkitAudioContext
   if (!Audio) return
   voice ??= new Audio()

@@ -1,6 +1,7 @@
 import * as T from 'three'
-import { clamp, ease, group, pi, TAU, V, mesh, box } from './model.js'
+import { clamp, ease, group, pi, TAU, V, mesh } from './model.js'
 import { makeSurprise, smallPresent } from './surprise.js'
+import { bedHeight, bounds, missLimit, nearestPrize, planGrab, travel } from './grip.js'
 import { names, makeToy } from './plush.js'
 import { machine, buildClaw } from './cabinet.js'
 import { resizeSnow, snow, ping, shower } from './winter.js'
@@ -47,10 +48,11 @@ export function playClaw({ renderer, scene, camera, canvas, initial }) {
   const toys = names.map((name, i) => {
     const row = Math.floor(i / 3),
       col = i % 3
+    const z = (row - 1) * 1.036
     const rest = V(
       (col - 1) * 1.366,
-      4.628 - 0.811 * row + [0.038, -0.048, -0.018, 0.044, 0.002, -0.054, -0.02, 0, 0.053][i],
-      (row - 1) * 1.036,
+      bedHeight(z) + [0.038, -0.048, -0.018, 0.044, 0.002, -0.054, -0.02, 0, 0.053][i],
+      z,
     )
     const holder = group(root)
     const model = name === 'Gift box' ? present.parcel : makeToy(holder, name)
@@ -60,40 +62,37 @@ export function playClaw({ renderer, scene, camera, canvas, initial }) {
     holder.position.copy(rest)
     return { holder, rest, name, won: false }
   })
+  const gift = toys.find((toy) => toy.holder === present.parcel.parent)
+  const idle = 6.298
+  // Project the cable and reticle through the glass, including over tall plush toys.
   const marker = group(root)
-  const pointer = mesh(
-    marker,
-    new T.ConeGeometry(0.124, 0.18, 4),
-    new T.MeshBasicMaterial({ color: 0xfb3578 }),
-  )
-  pointer.rotation.z = pi
-  pointer.rotation.y = pi / 4
-  const border = mesh(
-    marker,
-    new T.ConeGeometry(0.166, 0.23, 4),
-    new T.MeshBasicMaterial({ color: 0xfffaff }),
-    0,
-    -0.002,
-    -0.043,
-  )
-  border.rotation.copy(pointer.rotation)
-  const line = box(
-    marker,
-    new T.MeshBasicMaterial({ color: 0xffffff, transparent: true, opacity: 0.66 }),
-    0,
-    0.18,
-    0,
-    0.014,
-    1,
-    0.014,
-  )
-  marker.traverse((m) => {
-    m.castShadow = false
-    m.receiveShadow = false
-  })
-  const start = 4
-  let selected = start,
-    editing = false,
+  function guide(geometry, color, order) {
+    const material = new T.MeshBasicMaterial({
+      color,
+      transparent: true,
+      depthTest: false,
+      depthWrite: false,
+      side: T.DoubleSide,
+    })
+    const part = mesh(marker, geometry, material)
+    part.castShadow = part.receiveShadow = false
+    part.renderOrder = order
+    return part
+  }
+  const outline = guide(new T.RingGeometry(0.196, 0.286, 48), 0x212850, 8)
+  outline.material.opacity = 0.66
+  const halo = guide(new T.RingGeometry(0.218, 0.265, 48), 0xffffff, 9)
+  const bullseye = guide(new T.CircleGeometry(0.051, 24), 0xfb2774, 10)
+  const line = guide(new T.PlaneGeometry(0.018, 1), 0xfff8ec, 7)
+  line.material.opacity = 0.72
+  const ticks = []
+  for (let i = 0; i < 4; i++) {
+    const tick = guide(new T.PlaneGeometry(0.04, 0.137), 0xff4692, 10)
+    tick.rotation.z = (i * pi) / 2
+    tick.position.set(-Math.sin(tick.rotation.z) * 0.283, Math.cos(tick.rotation.z) * 0.283, 0)
+    ticks.push(tick)
+  }
+  let editing = false,
     stageX = 0.5,
     attempt = 1,
     round = null,
@@ -102,12 +101,20 @@ export function playClaw({ renderer, scene, camera, canvas, initial }) {
     prev = performance.now(),
     time = 0,
     dx = 0,
-    dz = 0
-  const pos = V(0, 6.298, 0),
+    dz = 0,
+    dragging = null,
+    held = null,
+    lastAim = '',
+    feedback = '',
+    sway = 0
+  const pos = V(0, idle, 0),
+    goal = V(),
+    velocity = V(),
     ray = new T.Raycaster(),
     ndc = new T.Vector2()
-
   const controls = [...document.querySelectorAll('#arcade-controls button')]
+  const assisted = () => attempt > missLimit && !gameOver
+  const canAim = () => !editing && !round && !gameOver && !assisted() && !surprise.active()
   function apply(gift) {
     const data = cleanGift(gift)
     surprise.personalize(data)
@@ -115,60 +122,59 @@ export function playClaw({ renderer, scene, camera, canvas, initial }) {
     present.foil.color.set(data.ribbon === 4 ? 0xfff3dc : 0xffca4c)
     $('player').textContent = data.to ? 'For ' + data.to : data.from ? 'From ' + data.from : ''
   }
-  function hint(text) {
+  function hint(text = '') {
+    feedback = text
     status.textContent =
       text ||
-      (gameOver ? 'Gift won! Tap the prize door to read it again.' : 'Tap a prize to aim, then press Grab.')
-    $('aimed').textContent = toys[selected].name
-    grab.setAttribute('aria-label', gameOver ? 'Read gift' : 'Grab ' + toys[selected].name)
-    $('drop-label').textContent = gameOver ? 'Read gift' : 'Grab'
-    for (let b of controls) b.disabled = !!round || (gameOver && b.dataset.move !== undefined)
-    restart.hidden = !(lastPrize || gameOver)
+      (gameOver
+        ? 'Gift won! Open the prize door to read it again.'
+        : assisted()
+          ? 'Gift locked in! Press Grab to win.'
+          : 'Drag to aim or use the arrows. Center on the gift!')
+    $('play-count').textContent = gameOver
+      ? 'Won'
+      : assisted()
+        ? 'Bonus'
+        : 'Try ' + attempt + ' / ' + (missLimit + 1)
+    $('arcade-controls').classList.toggle('bonus', assisted() || gameOver)
+    const label = gameOver ? 'Read gift' : 'Grab'
+    grab.setAttribute('aria-label', label)
+    $('drop-label').textContent = label
+    for (const b of controls) b.disabled = !!round || ((gameOver || assisted()) && !!b.dataset.move)
+    restart.hidden = !gameOver
   }
   function reset() {
     round = null
+    dragging = held = lastPrize = null
     gameOver = false
     attempt = 1
-    selected = start
-    lastPrize = null
     counter(attempt)
-    for (let toy of toys) {
+    for (const toy of toys) {
       toy.won = false
       toy.holder.visible = true
       toy.holder.position.copy(toy.rest)
       toy.holder.scale.setScalar(1)
       toy.holder.rotation.set(0, 0, 0)
     }
-    pos.set(0, 6.298, 0)
-    dx = dz = 0
+    pos.set(editing ? 0 : -0.74, idle, editing ? 0 : -0.24)
+    goal.copy(pos)
+    velocity.set(0, 0, 0)
+    sway = dx = dz = 0
+    lastAim = ''
     cap.position.y = 0.085
     if (surprise.active()) surprise.dismiss()
     renderer.shadowMap.needsUpdate = true
     hint()
   }
-  function aim(i) {
-    if (round || gameOver || toys[i].won) return
-    dx = Math.sign((i % 3) - (selected % 3)) * 0.51
-    dz = Math.sign(Math.floor(i / 3) - Math.floor(selected / 3)) * 0.51
-    selected = i
-    ping([392 + i * 26], 0.039)
-    hint(toys[i].name + ' selected. Press Grab!')
+  function aim(x, z) {
+    if (!canAim()) return
+    goal.x = clamp(x, -bounds.x, bounds.x)
+    goal.z = clamp(z, -bounds.z, bounds.z)
+    if (feedback) hint()
   }
-  function move(dir) {
-    if (round || gameOver) return
+  function nudge(dir, amount = 0.19) {
     const [x, z] = directions[dir]
-    let col = selected % 3,
-      row = Math.floor(selected / 3)
-    // Continue along the same axis, skipping prizes already collected.
-    for (let k = 1; k <= 2; k++) {
-      const next = ((row + z * k + 3) % 3) * 3 + ((col + x * k + 3) % 3)
-      if (!toys[next].won) return aim(next)
-    }
-    const step = x || z
-    for (let k = 1; k <= 9; k++) {
-      const next = (selected + step * k + 9) % 9
-      if (!toys[next].won) return aim(next)
-    }
+    aim(goal.x + x * amount, goal.z + z * amount)
   }
   function drop() {
     if (round || editing || surprise.active()) return
@@ -176,30 +182,46 @@ export function playClaw({ renderer, scene, camera, canvas, initial }) {
       surprise.show()
       return
     }
-    const toy = toys[selected]
-    round = { time: 0, from: pos.clone(), toy }
-    hint('Catching ' + toy.name.toLowerCase() + '…')
-    ping([494, 659], 0.05)
+    const speed = Math.hypot(velocity.x, velocity.z)
+    const grabPlan = planGrab(toys, gift, pos, speed, attempt - 1)
+    round = { ...grabPlan, time: 0, from: pos.clone(), speed, initialSway: sway }
+    dragging = held = null
+    velocity.set(0, 0, 0)
+    $('aimed').textContent = ''
+    lastAim = ''
+    hint(grabPlan.assisted ? 'Lining up the gift…' : 'Claw descending…')
+    ping([494], 0.035)
+  }
+  function nextPlay(text) {
+    round = null
+    counter(++attempt)
+    if (assisted()) {
+      goal.copy(gift.rest)
+      hint()
+      ping([659, 831, 988], 0.038)
+    } else {
+      goal.set(-1.28, idle, 1.04)
+      hint(text)
+    }
   }
   function collect(toy) {
     if (lastPrize) lastPrize.holder.visible = false
     lastPrize = toy
     toy.won = true
-    round = null
-    gameOver = toy.holder === present.parcel.parent
-    if (gameOver) {
+    if (toy === gift) {
+      round = null
+      gameOver = true
+      goal.copy(pos)
       hint()
       surprise.show()
     } else {
-      selected = toys.findIndex((t, i) => !t.won && i > selected)
-      if (selected < 0) selected = toys.findIndex((t) => !t.won)
-      counter(++attempt)
-      hint(toy.name + ' caught! Now try the gift box.')
       ping([659, 784, 1047, 1319])
       const point = toy.holder.getWorldPosition(V()).project(camera)
       if (!reduced) shower(((point.x + 1) * innerWidth) / 2, ((1 - point.y) * innerHeight) / 2, 53)
+      nextPlay(toy.name + ' caught! Aim for the wrapped gift.')
     }
   }
+
   function resize() {
     let w = innerWidth,
       h = innerHeight
@@ -230,93 +252,120 @@ export function playClaw({ renderer, scene, camera, canvas, initial }) {
     camera.updateProjectionMatrix()
     camera.updateMatrixWorld()
   }
-  let dragging = null
-  function pick(e) {
+  // Match a touch to an actual x/z position on the sloping prize bed. Tapping the
+  // side of a prize can miss. No object selection or wrapping at the travel stops.
+  const bed = new T.Plane(V(0, 1, 0.811 / 1.036), -bedHeight(0)).normalize()
+  const touch = V()
+  function project(e) {
     ndc.set((2 * e.clientX) / innerWidth - 1, 1 - (2 * e.clientY) / innerHeight)
     ray.setFromCamera(ndc, camera)
+    return ray.ray.intersectPlane(bed, touch)
+  }
+  function pick(e) {
+    const point = project(e)
     if (editing) return ray.intersectObject(root, true).length ? 'preview' : null
-    for (let [o, id] of [
-      [stick, 'stick'],
-      [button, 'drop'],
-      [coin, 'coin'],
-      [chute, 'door'],
-    ]) {
-      if (ray.intersectObject(o, true).length) return id
-    }
-    const hits = ray.intersectObjects(
-      toys.filter((o) => !o.won).map((o) => o.holder),
-      true,
-    )
-    if (!hits.length) return null
-    let item = hits[0].object
-    while (item && item.parent !== root) item = item.parent
-    return toys.findIndex((t) => t.holder === item)
+    if (!gameOver && !assisted() && ray.intersectObject(stick, true).length) return 'stick'
+    if (ray.intersectObject(button, true).length) return 'drop'
+    if (ray.intersectObject(coin, true).length) return 'coin'
+    if (gameOver && ray.intersectObject(chute, true).length) return 'door'
+    if (!gameOver && point && Math.abs(point.x) < 2.06 && Math.abs(point.z) < 1.76) return 'glass'
+    return null
   }
   canvas.onpointerdown = (e) => {
     if (e.button !== 0 || round || dragging) return
     const target = pick(e)
-    if (target === null) return
+    if (!target) return
     canvas.setPointerCapture(e.pointerId)
-    dragging = { id: e.pointerId, x: e.clientX, y: e.clientY, target }
+    dragging = { id: e.pointerId, x: e.clientX, y: e.clientY, target, stickX: 0, stickZ: 0 }
+    if (target === 'glass') aim(touch.x, touch.z)
   }
   canvas.onpointermove = (e) => {
     if (!dragging) {
-      if (e.pointerType !== 'touch')
-        canvas.style.cursor = round ? 'wait' : pick(e) !== null ? 'pointer' : 'default'
+      if (e.pointerType !== 'touch') {
+        const target = pick(e)
+        canvas.style.cursor = round
+          ? 'wait'
+          : target === 'stick'
+            ? 'grab'
+            : target === 'glass' && !assisted()
+              ? 'crosshair'
+              : target
+                ? 'pointer'
+                : 'default'
+      }
       return
     }
-    if (dragging.id !== e.pointerId || dragging.target !== 'stick') return
-    const x = e.clientX - dragging.x,
-      y = e.clientY - dragging.y
-    if (Math.hypot(x, y) > Math.max(16, camera.zoom * 0.37)) {
-      move(Math.abs(x) > Math.abs(y) ? (x < 0 ? 'Left' : 'Right') : y < 0 ? 'Up' : 'Down')
-      dragging.x = e.clientX
-      dragging.y = e.clientY
-      dragging.moved = true
+    if (dragging.id !== e.pointerId) return
+    if (dragging.target === 'glass' && project(e)) aim(touch.x, touch.z)
+    if (dragging.target === 'stick') {
+      const x = e.clientX - dragging.x,
+        z = e.clientY - dragging.y
+      const scale = Math.max(26, camera.zoom * 0.51, Math.hypot(x, z))
+      dragging.stickX = x / scale
+      dragging.stickZ = z / scale
+      canvas.style.cursor = 'grabbing'
     }
   }
-  canvas.onpointercancel = () => {
+  canvas.onpointercancel = canvas.onlostpointercapture = () => {
     dragging = null
   }
   canvas.onpointerup = (e) => {
     if (!dragging || e.pointerId !== dragging.id) return
-    const { target, moved, x, y } = dragging
+    const { target, x, y } = dragging
     dragging = null
-    if (moved || Math.hypot(e.clientX - x, e.clientY - y) > 12) return
+    if (Math.hypot(e.clientX - x, e.clientY - y) > 12) return
     canvas.focus({ preventScroll: true })
     if (target === 'preview') return window.dispatchEvent(new Event('preview-request'))
-    if (target === 'drop' || (target === 'door' && gameOver)) return drop()
-    if (!gameOver && target === 'coin') {
+    if (target === 'drop' || target === 'door' || (target === 'glass' && assisted())) return drop()
+    if (target === 'coin' && !gameOver) {
       ping([988, 1319, 1568])
-      hint('Free play · Unlimited tries')
-      return
+      if (!assisted()) hint('Free play · Win the gift within four grabs.')
     }
-    if (target === 'stick') return move('Right')
-    if (!gameOver && typeof target === 'number' && target >= 0) {
-      if (selected === target) drop()
-      else aim(target)
-    }
+    if (target === 'stick' && canAim()) hint('Hold and drag the joystick to steer.')
   }
   addEventListener('keydown', (e) => {
-    if (editing || surprise.active() || e.altKey || e.metaKey || e.ctrlKey) return
-    const direction = e.key.replace(/^Arrow/, '')
-    if (Object.hasOwn(directions, direction)) {
+    if (editing || surprise.active() || e.altKey || e.ctrlKey || e.metaKey) return
+    const dir = e.key.replace(/^Arrow/, '')
+    if (Object.hasOwn(directions, dir)) {
       e.preventDefault()
-      canvas.focus()
-      move(direction)
+      canvas.focus({ preventScroll: true })
+      if (!e.repeat && canAim()) {
+        nudge(dir)
+        held = { dir, key: e.key, elapsed: 0 }
+      }
     }
     if ((e.key === ' ' || e.key === 'Enter') && e.target.tagName !== 'BUTTON') {
       e.preventDefault()
       if (!e.repeat) drop()
     }
   })
+  addEventListener('keyup', (e) => {
+    if (held?.key === e.key) held = null
+  })
+  addEventListener('blur', () => {
+    held = dragging = null
+  })
   canvas.tabIndex = 0
-  for (const button of controls)
-    if (button.dataset.move)
-      button.onclick = () => {
-        move(button.dataset.move)
-        canvas.focus({ preventScroll: true })
-      }
+  for (const b of controls) {
+    const dir = b.dataset.move
+    if (!dir) continue
+    b.onpointerdown = (e) => {
+      if (!canAim() || e.button !== 0) return
+      b.setPointerCapture(e.pointerId)
+      held = { dir, id: e.pointerId, elapsed: 0 }
+      nudge(dir)
+    }
+    b.onpointerup =
+      b.onpointercancel =
+      b.onlostpointercapture =
+        (e) => {
+          if (held?.id === e.pointerId) held = null
+        }
+    b.onclick = (e) => {
+      if (e.detail === 0) nudge(dir)
+      canvas.focus({ preventScroll: true })
+    }
+  }
   grab.onclick = () => {
     canvas.focus({ preventScroll: true })
     drop()
@@ -325,6 +374,7 @@ export function playClaw({ renderer, scene, camera, canvas, initial }) {
     reset()
     canvas.focus({ preventScroll: true })
   }
+
   window.winterScene = {
     letter() {
       surprise.show(true)
@@ -337,79 +387,151 @@ export function playClaw({ renderer, scene, camera, canvas, initial }) {
       body.classList.toggle('preview', mode === 'preview')
       apply(gift)
       if (editing && !was) reset()
-      if (!editing && was) canvas.focus({ preventScroll: true })
+      if (!editing && was) {
+        reset()
+        canvas.focus({ preventScroll: true })
+      }
     },
     unwrap() {
       canvas.focus({ preventScroll: true })
     },
   }
+  function steer(dt) {
+    if (held && canAim()) {
+      held.elapsed += dt
+      if (held.elapsed > 0.23) nudge(held.dir, dt * 1.72)
+    }
+    const stick = dragging?.target === 'stick' ? dragging : null
+    if (stick) aim(goal.x + stick.stickX * dt * 1.94, goal.z + stick.stickZ * dt * 1.94)
+    for (const axis of ['x', 'z']) {
+      ;[pos[axis], velocity[axis]] = travel(pos[axis], velocity[axis], goal[axis], dt)
+    }
+    pos.y = idle
+    const speed = Math.hypot(velocity.x, velocity.z)
+    const damp = 1 - Math.exp(-dt * 12)
+    dx += ((stick ? stick.stickX : clamp(velocity.x / 1.45, -1, 1)) * 0.51 - dx) * damp
+    dz += ((stick ? stick.stickZ : clamp(velocity.z / 1.45, -1, 1)) * 0.51 - dz) * damp
+    sway += ((reduced ? 0 : clamp(-velocity.x * 0.074, -0.2, 0.2)) - sway) * (1 - Math.exp(-dt * 6))
+    if (speed > 0.005 || Math.abs(sway) > 0.002) renderer.shadowMap.needsUpdate = true
+    if (editing || gameOver) return
+    const near = nearestPrize(toys, pos.x, pos.z)
+    const locked = assisted() && near.toy === gift && near.distance < 0.05
+    const label = near.distance > 0.5 ? 'Between prizes' : near.toy.name + (speed > 0.5 ? ' · moving' : '')
+    if (label !== lastAim) {
+      lastAim = label
+      $('aimed').textContent = label
+    }
+    // A sight and a fine vertical thread show the actual drop axis, not a snapped target.
+    const y = bedHeight(pos.z)
+    marker.position.set(pos.x, y, pos.z)
+    const gap = Math.max(0.1, idle - 0.86 - y - 0.31)
+    line.scale.y = gap
+    line.position.y = 0.31 + gap / 2
+    const color = locked ? 0x58ffdc : 0xff3983
+    for (const part of [...ticks, bullseye]) part.material.color.setHex(color)
+    halo.material.opacity = 0.93 + 0.07 * Math.sin(time * 5)
+  }
   function advance(dt) {
-    const idle = 6.298
     let closed = 0,
       tilt = 0
-    const { rest } = toys[selected]
     if (!round) {
-      const damping = 1 - Math.exp(-dt * 9)
-      const vx = rest.x - pos.x
-      pos.x += vx * damping
-      pos.z += (rest.z - pos.z) * damping
-      pos.y = mix(pos.y, idle, damping)
-      tilt = clamp(vx * 0.09, -0.17, 0.17)
-      if (Math.abs(vx) + Math.abs(pos.z - rest.z) > 0.003) renderer.shadowMap.needsUpdate = true
+      steer(dt)
+      tilt = sway
     } else {
-      // Align, lower and pinch before lifting. The trolley moves only after
-      // the prize clears the pile. Gravity takes over at the open jaws.
       const r = round,
-        { toy, from } = r
+        { toy, from, outcome } = r
       const t = (r.time += dt * (reduced ? 4 : 1))
-      const align = ease(0, 0.37, t),
-        down = ease(0.37, 1.1, t),
-        up = ease(1.38, 2.1, t)
-      const carry = ease(2.12, 2.97, t),
-        release = ease(2.97, 3.2, t)
-      const low = rest.y + 0.56
+      const slipping = outcome === 'slip',
+        miss = outcome === 'miss',
+        caught = outcome === 'catch'
+      const align = ease(0, r.assisted ? 0.46 : 0.19, t)
+      const down = ease(0.46, 1.08, t),
+        up = ease(1.34, 2.1, t)
+      const carry = caught ? ease(2.12, 2.99, t) : 0
+      const release = caught
+        ? ease(2.99, 3.21, t)
+        : slipping
+          ? ease(r.slipAt - 0.07, r.slipAt + 0.16, t)
+          : ease(1.71, 2.09, t)
+      const low = miss ? bedHeight(r.z) + 0.49 : toy.rest.y + 0.56
       pos.set(
-        mix(mix(from.x, rest.x, align), -1.28, carry),
+        mix(mix(from.x, r.x, align), -1.28, carry),
         mix(idle, low, down * (1 - up)),
-        mix(mix(from.z, rest.z, align), 1.3, carry),
+        mix(mix(from.z, r.z, align), 1.3, carry),
       )
       cap.position.y = 0.085 - 0.077 * (1 - ease(0.08, 0.38, t))
-      closed = ease(1.04, 1.39, t) * (1 - release)
-      if (t >= 1.15 && !r.caught) {
-        ping([784, 988])
-        r.caught = true
+      closed = ease(1.02, 1.35, t) * (1 - release) * (miss ? 1.12 : slipping ? 0.7 : 0.91)
+      if (t >= 1.12 && !r.pinched) {
+        ping([miss ? 294 : 784], 0.032)
+        r.pinched = true
+        status.textContent = miss ? 'Nothing in the claw…' : 'Lifting the ' + toy.name.toLowerCase() + '…'
       }
-      tilt = reduced ? 0 : Math.sin(carry * TAU) * 0.129
-      const hold = toy.holder
-      hold.rotation.z = tilt * 1.52
-      const fall = clamp((t - 3.1) / 0.56) ** 2
-      const bounce = clamp((t - 3.66) / 0.38)
-      const targetY = 1.031 + (reduced ? 0 : Math.sin(bounce * pi) * 0.155)
-      hold.position.set(
-        pos.x + tilt * 0.46,
-        mix(pos.y - 0.56, targetY, fall),
-        mix(pos.z, 2.35, ease(3.43, 3.699, t)),
-      )
-      if (t < 1.38) hold.position.copy(rest)
-      hold.scale.setScalar(1 - 0.245 * ease(3.245, 3.656, t))
-      if (t > 3.32 && lastPrize) lastPrize.holder.visible = false
-      if (t >= 4.03) collect(toy)
+      tilt = reduced ? 0 : r.initialSway * Math.exp(-t * 3) * Math.cos(t * 9) + Math.sin(carry * TAU) * 0.129
+      if (!miss && t >= 1.34) {
+        const hold = toy.holder,
+          rest = toy.rest
+        const pinch = ease(1.34, 1.74, t)
+        const angle = clamp((r.x - rest.x) * 0.84, -0.32, 0.32)
+        hold.rotation.z = reduced ? 0 : tilt * 1.52 + angle * pinch * (1 - carry)
+        hold.position.set(mix(rest.x, pos.x, pinch) + tilt * 0.46, pos.y - 0.56, mix(rest.z, pos.z, pinch))
+        if (slipping && t >= r.slipAt) {
+          // Release at a fixed point in the lift so a slow frame can't skip the fall.
+          const h = (idle - low) * ease(1.34, 2.1, r.slipAt)
+          const elapsed = t - r.slipAt,
+            duration = Math.sqrt((2 * h) / 17)
+          const fall = clamp(elapsed / duration),
+            bounce = clamp((elapsed - duration) / 0.23)
+          const grip = ease(1.34, 1.74, r.slipAt) * (1 - fall)
+          const kick = reduced ? 0 : Math.sin(bounce * pi)
+          hold.position.set(
+            mix(rest.x, r.x, grip),
+            rest.y + h * (1 - fall * fall) + kick * 0.082,
+            mix(rest.z, r.z, grip),
+          )
+          hold.rotation.z = reduced ? 0 : (angle + 0.13) * (1 - fall) - kick * 0.09
+          if (!r.slipped) {
+            status.textContent = 'It slipped!'
+            ping([523, 349], 0.033)
+            r.slipped = true
+          }
+          if (bounce === 1) r.landed = true
+        } else if (caught) {
+          const fall = clamp((t - 3.1) / 0.56) ** 2
+          const bounce = clamp((t - 3.66) / 0.38)
+          const targetY = 1.031 + (reduced ? 0 : Math.sin(bounce * pi) * 0.155)
+          hold.position.y = mix(pos.y - 0.56, targetY, fall)
+          hold.position.z = mix(pos.z, 2.35, ease(3.43, 3.699, t))
+          hold.scale.setScalar(1 - 0.245 * ease(3.245, 3.656, t))
+          if (t > 3.32 && lastPrize) lastPrize.holder.visible = false
+          if (t >= 4.04) collect(toy)
+        }
+      }
+      if ((miss && t > 2.12) || (slipping && r.landed && t > 2.12)) {
+        if (toy) {
+          toy.holder.position.copy(toy.rest)
+          toy.holder.rotation.z = 0
+        }
+        sway = 0
+        ping([392, 294], 0.028)
+        nextPlay(
+          miss
+            ? 'Missed! Center the ring on the box.'
+            : r.speed > 0.7
+              ? 'It slipped! Let the claw settle first.'
+              : 'It slipped! Aim closer to the center.',
+        )
+      }
+      dx *= Math.exp(-dt * 10)
+      dz *= Math.exp(-dt * 10)
       renderer.shadowMap.needsUpdate = true
     }
     claw(pos.x, pos.z, pos.y, closed, tilt)
     marker.visible = !editing && !round && !gameOver
-    const gap = pos.y - 0.96 - (rest.y + 0.745)
-    marker.position.set(rest.x, rest.y + 0.735 + 0.03 * Math.sin(time * 4), rest.z + 0.59)
-    line.scale.y = Math.max(0.001, gap - 0.16)
-    line.position.y = 0.116 + line.scale.y / 2
-    line.visible = gap > 0.23
-    if (gap < 0.15) marker.position.y = rest.y + 0.48
-    dx *= Math.exp(-dt * 5)
-    dz *= Math.exp(-dt * 5)
     lever.rotation.z = -dx
     lever.rotation.x = dz
     lamps.forEach((lamp, i) => (lamp.scale.y = 0.043 + 0.014 * Math.sin(time * (round ? 12 : 3) + i * 0.68)))
   }
+
   function frame(now) {
     const dt = Math.min(0.11, (now - prev) / 1000)
     prev = now

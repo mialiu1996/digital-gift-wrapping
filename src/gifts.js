@@ -62,7 +62,7 @@ export function normalizeUrl(raw) {
 export function cleanGift(data) {
   if (!data || typeof data !== 'object' || !Number.isInteger(data.ribbon) || !ribbons[data.ribbon])
     throw Error('Invalid gift')
-  if (data.format !== undefined && data.format !== 'claw' && data.format !== 'kitchen')
+  if (data.format !== undefined && !['kitchen', 'claw', 'reels'].includes(data.format))
     throw Error('Invalid format')
   let result = { ribbon: data.ribbon }
   for (const [field, options] of [
@@ -90,7 +90,7 @@ export function cleanGift(data) {
       throw Error('Invalid gift detail')
     if (raw.trim()) result[name] = raw.trim()
   }
-  if (data.format === 'claw') result.format = 'claw'
+  if (data.format && data.format !== 'kitchen') result.format = data.format
   for (let [field, max] of Object.entries(limits)) {
     if (typeof data[field] !== 'string' || data[field].length > max) throw Error('Invalid ' + field)
     result[field] = data[field]
@@ -107,9 +107,9 @@ export function encodeGift(data) {
   const clean = cleanGift(data)
   if (giftError(clean)) throw Error('Incomplete gift')
   const { to, from, message, url, ribbon, format, yarn, motif, kind, code, voucher } = clean
-  const scene = format === 'claw' ? 2 : 1
+  const scene = format === 'reels' ? 3 : format === 'claw' ? 2 : 1
   const snapshot =
-    yarn || motif || kind
+    scene === 3 || yarn || motif || kind
       ? [
           3,
           to,
@@ -138,7 +138,7 @@ export function decodeGift(encoded) {
   const [v, to, from, message, url, ribbon, scene, yarn, motif, kind, detail] = gift
   if ([1, 2].includes(v) && gift.length === 6)
     return cleanGift({ to, from, message, url, ribbon, format: v === 2 ? 'claw' : 'kitchen' })
-  if (v !== 3 || gift.length !== 11 || ![1, 2].includes(scene) || typeof detail !== 'string')
+  if (v !== 3 || gift.length !== 11 || ![1, 2, 3].includes(scene) || typeof detail !== 'string')
     throw Error('Invalid version')
   const data = cleanGift({
     to,
@@ -146,7 +146,7 @@ export function decodeGift(encoded) {
     message,
     url,
     ribbon,
-    format: scene === 2 ? 'claw' : 'kitchen',
+    format: scene === 3 ? 'reels' : scene === 2 ? 'claw' : 'kitchen',
     yarn,
     motif,
     kind,

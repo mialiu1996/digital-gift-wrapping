@@ -30,7 +30,7 @@ function readDraft() {
       old &&
       Object.keys(limits).every((k) => typeof old[k] === 'string' && old[k].length <= limits[k]) &&
       Number.isInteger(old.ribbon) &&
-      (!old.format || ['claw', 'kitchen'].includes(old.format)) &&
+      (!old.format || ['claw', 'kitchen', 'reels'].includes(old.format)) &&
       ribbons[old.ribbon]
     ) {
       cleanGift({ ...old, url: '' })
@@ -40,6 +40,7 @@ function readDraft() {
   return original
 }
 function route() {
+  if (location.hash === '#reels') return { mode: 'receive', data: { ...original, format: 'reels' } }
   if (location.hash === '#claw') return { mode: 'receive', data: { ...original, format: 'claw' } }
   if (location.hash === '#example') return { mode: 'receive', data: original }
   if (!location.hash || location.hash === '#create')
@@ -91,13 +92,38 @@ function Logo() {
   )
 }
 const wrappings = [
-  { format: 'kitchen', label: 'Winter kitchen', icon: 'M2 11L12 3l10 8M5 9v12h14V9M10 21v-8h4v8M16 6V3h3v6' },
+  {
+    format: 'kitchen',
+    label: 'Winter kitchen',
+    short: 'Kitchen',
+    title: 'Interactive winter gift',
+    filename: 'Winter-Gift',
+    share: 'A little winter gift',
+    preview: 'Preview gift',
+    icon: 'M2 11L12 3l10 8M5 9v12h14V9M10 21v-8h4v8M16 6V3h3v6',
+  },
   {
     format: 'claw',
     label: 'Claw machine',
+    short: 'Claw',
+    title: 'Interactive claw machine',
+    filename: 'Claw-Gift',
+    share: 'Catch your gift!',
+    preview: 'Play a round',
     icon: 'M4 3h16M12 3v5M9 8h6v4H9zM9 12l-6 5 3 5 3-2M15 12l6 5-3 5-3-2M12 12v5',
   },
+  {
+    format: 'reels',
+    label: 'Lucky reels',
+    short: 'Reels',
+    title: 'Interactive Lucky Reels machine',
+    filename: 'Lucky-Reels-Gift',
+    share: 'Spin for your gift!',
+    preview: 'Try a spin',
+    icon: 'M3 5h16v14H3zM3 15h16M8 5v10m6-10v10M19 13h3V7M5.5 9v2M11 9v2m5.5-2v2',
+  },
 ]
+const wrappingFor = (data) => wrappings.find((item) => item.format === (data.format || 'kitchen'))
 function Header({ draft, setDraft, frame }) {
   const [sound, setSound] = useState(false)
   const [full, setFull] = useState(Boolean(document.fullscreenElement))
@@ -120,10 +146,11 @@ function Header({ draft, setDraft, frame }) {
     <header className="masthead">
       <Logo />
       <nav className="formats" aria-label="Gift wrapping">
-        {wrappings.map(({ format, label, icon }) => (
+        {wrappings.map(({ format, label, icon, short }) => (
           <button
             type="button"
             key={format}
+            aria-label={label}
             aria-pressed={(draft.format || 'kitchen') === format}
             onClick={() => {
               if ((draft.format || 'kitchen') !== format) {
@@ -135,7 +162,8 @@ function Header({ draft, setDraft, frame }) {
             <svg viewBox="0 0 24 24" aria-hidden="true">
               <path d={icon} />
             </svg>
-            {label}
+            <span className="full-label">{label}</span>
+            <span className="short-label">{short}</span>
           </button>
         ))}
       </nav>
@@ -211,7 +239,7 @@ const Scene = forwardRef(function Scene({ data, mode, onPreview }, frame) {
     <iframe
       ref={frame}
       allow="fullscreen; autoplay"
-      title={data.format === 'claw' ? 'Interactive claw machine' : 'Interactive winter gift'}
+      title={wrappingFor(data).title}
       className={'scene ' + (loaded ? 'loaded' : '')}
       srcDoc={page}
     />
@@ -529,9 +557,7 @@ function Share({ data, onEdit, onNew, onPreview, onDesign }) {
   const giftUrl = base + '#gift=' + encodeGift(data)
   const canShare = Boolean(navigator.share)
   const fileName =
-    (data.format === 'claw' ? 'Claw-Gift' : 'Winter-Gift') +
-    (data.to ? '-' + data.to.replace(/[^\p{L}\p{N}]+/gu, '-') : '') +
-    '.html'
+    wrappingFor(data).filename + (data.to ? '-' + data.to.replace(/[^\p{L}\p{N}]+/gu, '-') : '') + '.html'
   function makeFile() {
     return new File([giftPage(template, data)], fileName, { type: 'text/html' })
   }
@@ -561,7 +587,7 @@ function Share({ data, onEdit, onNew, onPreview, onDesign }) {
     try {
       await navigator.share({
         url: giftUrl,
-        title: data.format === 'claw' ? 'Catch your gift!' : 'A little winter gift',
+        title: wrappingFor(data).share,
       })
       setNotice('Gift link shared.')
     } catch (e) {
@@ -693,7 +719,7 @@ function App() {
     <main
       className={
         (editing ? 'studio' : 'viewer') +
-        (data.format === 'claw' ? ' arcade' : '') +
+        (data.format === 'reels' ? ' reels' : data.format === 'claw' ? ' arcade' : '') +
         (mode === 'design' ? ' designing' : '')
       }
     >
@@ -720,7 +746,7 @@ function App() {
               <>
                 <div id="preview-space">
                   <button className="preview" onClick={() => preview(true)}>
-                    {data.format === 'claw' ? 'Play a round' : 'Preview gift'}
+                    {wrappingFor(data).preview}
                     <svg viewBox="0 0 62 56" aria-hidden="true">
                       <path d="M3 48Q26 57 42 39Q54 22 37 23C22 23 30 55 49 34Q61 20 48 4M43 20L47 3L60 13" />
                     </svg>

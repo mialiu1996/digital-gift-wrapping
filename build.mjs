@@ -61,7 +61,7 @@ const css = (await read('src/styles.css'))
   .replaceAll('CAVEAT_FONT', font)
   .replaceAll('NUNITO_FONT', sans)
 const app =
-  '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#153a62"><meta name="referrer" content="no-referrer"><meta name="description" content="Send a personal gift in a tiny 3D kitchen or a playable claw machine. No sign-in needed."><meta property="og:title" content="Snowpost · A little gift for you"><meta property="og:description" content="Discover a little surprise in your browser."><title>Snowpost · A little gift for you</title><style>' +
+  '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#153a62"><meta name="referrer" content="no-referrer"><meta name="description" content="Send a personal gift in a tiny 3D kitchen, claw machine or Lucky Reels. No sign-in needed."><meta property="og:title" content="Snowpost · A little gift for you"><meta property="og:description" content="Discover a little surprise in your browser."><title>Snowpost · A little gift for you</title><style>' +
   css +
   '</style></head><body><div id="root"></div><script>' +
   appCode +

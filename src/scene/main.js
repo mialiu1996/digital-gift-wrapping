@@ -7,6 +7,8 @@ import { makeParlor } from './parlor.js'
 import { makeGift } from './gift.js'
 import { resizeSnow, snow, ping, shower } from './winter.js'
 import { yarnReady } from './knit.js'
+import { photoStudio } from './slotCabinet.js'
+import { playReels } from './reels.js'
 import { playClaw } from './claw.js'
 import { makeRoom } from './room.js'
 const giftCode = document.querySelector('meta[name=gift]').content
@@ -29,7 +31,7 @@ async function start() {
   const scene = new T.Scene(),
     camera = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 120)
   const env = new T.PMREMGenerator(renderer),
-    studio = new RoomEnvironment()
+    studio = initial.format === 'reels' ? photoStudio() : new RoomEnvironment()
   scene.environment = env.fromScene(studio, 0.04).texture
   scene.environmentIntensity = 0.58
   env.dispose()
@@ -58,9 +60,10 @@ async function start() {
     }
   }
   await yarnReady
-  if (initial.format === 'claw') {
+  if (initial.format === 'claw' || initial.format === 'reels') {
     await document.fonts.load('600 64px Caveat').catch(() => {})
-    return playClaw({ renderer, scene, camera, canvas, initial })
+    const play = initial.format === 'claw' ? playClaw : playReels
+    return play({ renderer, scene, camera, canvas, initial })
   }
   const hemi = new T.HemisphereLight(0xfffaff, 0xffdbcd, 1.08)
   const sun = new T.DirectionalLight(0xffebcc, 2.13)

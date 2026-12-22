@@ -157,3 +157,20 @@ sound.onclick = async () => {
     .querySelector('#waves')
     .setAttribute('d', on ? 'M16 8Q20 12 16 16M19 5Q26 12 19 19' : 'm16 10 5 5m0-5-5 5')
 }
+
+// Short pitched clicks for the reel ratchets, using the existing sound switch.
+export function clickStop(pitch = 750, level = 0.035) {
+  if (ctx?.state !== 'running') return
+  const voice = ctx.createOscillator(),
+    gain = ctx.createGain(),
+    now = ctx.currentTime
+  voice.type = 'triangle'
+  voice.frequency.setValueAtTime(pitch, now)
+  voice.frequency.exponentialRampToValueAtTime(pitch * 0.29, now + 0.037)
+  gain.gain.setValueAtTime(level, now)
+  gain.gain.exponentialRampToValueAtTime(0.0001, now + 0.047)
+  voice.connect(gain)
+  gain.connect(ctx.destination)
+  voice.start(now)
+  voice.stop(now + 0.05)
+}

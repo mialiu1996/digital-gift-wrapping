@@ -1,6 +1,7 @@
 import test from 'node:test'
 import assert from 'node:assert/strict'
 import {
+  publicGiftUrl,
   normalizeUrl,
   cleanGift,
   encodeGift,
@@ -183,4 +184,29 @@ test('Previously shared claw-machine links keep the default design and prize', (
     ribbon: 3,
   })
   assert.equal(encodeGift(decodeGift(legacy)), legacy)
+})
+
+test('Recipients share the complete public wrapping, never the retailer or local file URL', () => {
+  for (const format of ['kitchen', 'claw', 'reels']) {
+    const gift = {
+      ...original,
+      format,
+      to: 'Noël',
+      from: 'J',
+      message: 'A secret 🎁',
+      ribbon: 2,
+      yarn: 3,
+      motif: 4,
+      kind: 'code',
+      code: 'GIFT-TEST',
+    }
+    const url = new URL(publicGiftUrl(gift))
+    assert.equal(url.origin, 'https://snowpost-winter-gifts.vercel.app')
+    assert.equal(url.pathname, '/')
+    assert.equal(url.search, '')
+    assert.equal(url.hash, '#gift=' + encodeGift(gift))
+    const received = decodeGift(url.hash.slice(6))
+    assert.deepEqual(received, cleanGift(gift))
+    assert.equal(publicGiftUrl(received), url.href)
+  }
 })

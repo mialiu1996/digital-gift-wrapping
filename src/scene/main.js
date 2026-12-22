@@ -1,3 +1,4 @@
+import { setupRecipient } from './recipient.js'
 import { decodeGift, cleanGift, original } from '../gifts.js'
 import * as T from 'three'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
@@ -13,6 +14,8 @@ import { playClaw } from './claw.js'
 import { makeRoom } from './room.js'
 const giftCode = document.querySelector('meta[name=gift]').content
 const initial = giftCode === 'GIFT_DATA' ? original : decodeGift(giftCode)
+const receiving = window.parent === window || window.frameElement?.dataset.recipient === 'true'
+if (receiving) setupRecipient(initial)
 let editing = false,
   stageX = 0.5,
   preview = false
@@ -426,5 +429,14 @@ start().catch((e) => {
     a.textContent = new URL(initial.url).hostname
     fallback.append(a)
   }
-  document.body.replaceChildren(fallback)
+  const shareSheet = document.getElementById('share-sheet')
+  if (receiving) {
+    const tools = document.getElementById('recipient-tools')
+    const row = document.createElement('div')
+    row.className = 'card-menu'
+    row.style.marginTop = '18px'
+    row.append(tools)
+    fallback.append(row)
+  }
+  document.body.replaceChildren(fallback, shareSheet)
 })

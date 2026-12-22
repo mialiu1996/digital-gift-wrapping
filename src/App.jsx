@@ -13,15 +13,13 @@ import {
   normalizeUrl,
   limits,
   cleanGift,
-  encodeGift,
+  publicGiftUrl,
   decodeGift,
   giftPage,
 } from './gifts.js'
 
 const template = SCENE_HTML
 history.scrollRestoration = 'manual'
-// Private and offline editors also send recipients to the public production app.
-const base = 'https://snowpost-winter-gifts.vercel.app/'
 const key = 'snowpost:draft-1'
 function readDraft() {
   try {
@@ -238,7 +236,8 @@ const Scene = forwardRef(function Scene({ data, mode, onPreview }, frame) {
   return (
     <iframe
       ref={frame}
-      allow="fullscreen; autoplay"
+      data-recipient={mode === 'receive' ? 'true' : undefined}
+      allow="fullscreen; autoplay; web-share; clipboard-write"
       title={wrappingFor(data).title}
       className={'scene ' + (loaded ? 'loaded' : '')}
       srcDoc={page}
@@ -554,7 +553,7 @@ function Design({ data, draft, setDraft, frame, onBack, onWrap, onLetter, onPrev
 function Share({ data, onEdit, onNew, onPreview, onDesign }) {
   const [notice, setNotice] = useState('')
   const linkField = useRef(null)
-  const giftUrl = base + '#gift=' + encodeGift(data)
+  const giftUrl = publicGiftUrl(data)
   const canShare = Boolean(navigator.share)
   const fileName =
     wrappingFor(data).filename + (data.to ? '-' + data.to.replace(/[^\p{L}\p{N}]+/gu, '-') : '') + '.html'

@@ -2,6 +2,7 @@ import * as T from 'three'
 import { clamp, ease, group, pi, TAU, V, mesh } from './model.js'
 import { makeSurprise, smallPresent } from './surprise.js'
 import { bedHeight, bounds, missLimit, nearestPrize, planGrab, travel } from './grip.js'
+import { roamingCat } from './roamingCat.js'
 import { names, makeToy } from './plush.js'
 import { machine, buildClaw } from './cabinet.js'
 import { resizeSnow, snow, ping, shower } from './winter.js'
@@ -24,6 +25,7 @@ export function playClaw({ renderer, scene, camera, canvas, initial }) {
   const cabinet = machine(scene)
   const { root, stick, lever, button, cap, coin, chute, lamps, counter } = cabinet
   const claw = buildClaw(root)
+  const cat = roamingCat(scene, reduced, { claw: true })
   const key = new T.DirectionalLight(0xfffaff, 1.63)
   key.position.set(-4, 9, 7)
   key.castShadow = true
@@ -239,7 +241,8 @@ export function playClaw({ renderer, scene, camera, canvas, initial }) {
       ? compact
         ? 46
         : Math.max(64, h * 0.164)
-      : $('arcade-controls').offsetHeight +
+      : Math.min(21, h * 0.028) +
+        $('arcade-controls').offsetHeight +
         Math.max(18, innerHeight - $('arcade-controls').getBoundingClientRect().bottom)
     const height = Math.max(150, h - top - bottom)
     camera.zoom = Math.min(height / 9.39, (editing ? w * stageX * 2 : w) / 5.52)
@@ -537,7 +540,10 @@ export function playClaw({ renderer, scene, camera, canvas, initial }) {
     prev = now
     if (!reduced) time += dt
     layout()
-    if (!surprise.active()) advance(dt)
+    if (!surprise.active()) {
+      cat(dt, camera, stageX, round?.outcome === 'catch' || gameOver)
+      advance(dt)
+    }
     renderer.render(scene, camera)
     surprise.draw(renderer, dt, time)
     snow(reduced ? 0 : dt, time, 1)

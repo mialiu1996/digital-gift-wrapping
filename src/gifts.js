@@ -1,3 +1,7 @@
+// Shared links and offline copies always point back to the public Snowpost app.
+export const snowpostHome = 'https://snowpost-winter-gifts.vercel.app/'
+export const publicGiftUrl = (data) => snowpostHome + '#gift=' + encodeGift(data)
+
 export const ribbons = [
   { name: 'Cranberry', color: '#b40823', shine: '#f74335' },
   { name: 'Evergreen', color: '#116047', shine: '#48ac7e' },

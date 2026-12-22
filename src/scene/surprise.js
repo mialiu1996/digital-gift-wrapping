@@ -171,6 +171,8 @@ export function makeSurprise(room, camera, environment, reduced, initial) {
     direct = preview === true
     copy.textContent = 'Copy code'
     back.lastChild.textContent = direct ? 'Back to design' : room.present ? 'Back to game' : 'Back to kitchen'
+    back.setAttribute('aria-label', back.textContent.trim())
+    back.title = back.textContent.trim()
     actions.style.visibility = link.style.visibility = 'hidden'
     phase = 0
     closing = burst = false

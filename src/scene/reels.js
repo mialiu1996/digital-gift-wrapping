@@ -38,7 +38,6 @@ export function playReels({ renderer, scene, camera, canvas, initial }) {
   const surprise = makeSurprise({ present }, camera, scene.environment, reduced, initial)
   let editing = false,
     stageX = 0.5,
-    span = 4,
     lastColor,
     turn,
     line,
@@ -193,7 +192,6 @@ export function playReels({ renderer, scene, camera, canvas, initial }) {
     camera.translateY((top - bottom) / 2 / camera.zoom)
     camera.updateProjectionMatrix()
     camera.updateMatrixWorld()
-    span = clamp((width / camera.zoom) * 0.47 - 1.42, 1.65, 5.25)
     const base = height / 2 + top + 4.18 * camera.zoom
     paintWall($('weather'), stageX * w, clamp((base - 0.67 * camera.zoom) / h, 0.5, 0.87))
   }
@@ -295,7 +293,7 @@ export function playReels({ renderer, scene, camera, canvas, initial }) {
     prev = now
     if (!surprise.active()) {
       if (!reduced) time += dt
-      cat(dt, camera, span)
+      cat(dt, camera, stageX, !!round || won)
       advance(dt)
     }
     renderer.render(scene, camera)

@@ -16,11 +16,15 @@ Snowpost is a React gift creator with an interactive Three.js recipient experien
 - **Download offline gift** saves a single HTML file with the 3D experience, images, fonts and personal card. Open it in a browser with WebGL 2. Following the optional link needs an internet connection.
 - Drafts are stored in the editing tab’s session storage when available. Gifts require no database or recipient account in the app. Each link or export captures the gift at the time you create it. Edits do not change previously shared copies. Avoid sensitive information in gifts.
 
+## After opening a gift
+
+Choose **Share gift** under the opened card to copy its Snowpost link or send it with your device’s share sheet where supported. Anyone with the link can open the same gift, including any redeem code. **Wrap a gift** opens a blank Snowpost creator. This works from a received link or an offline file with internet access. Sender previews keep their editing controls.
+
 ## Hosting
 
 Every push to `main` on [GitHub](https://github.com/mialiu1996/digital-gift-wrapping) triggers a production deployment for [Snowpost](https://snowpost-winter-gifts.vercel.app/). Vercel runs `npm run build` and serves only `dist/`, as configured in `vercel.json`. Check [Vercel deployments](https://vercel.com/mewomewoliu-3450s-projects/snowpost-winter-gifts/deployments) for build logs and the deployed commit.
 
-The private ChatGPT Site has its own deployment. Keep the public address stable so old gifts continue working. If moving hosts, update `base` in `src/App.jsx` and rebuild both editors.
+The private ChatGPT Site has its own deployment. Keep the public address stable so old gifts continue working. If moving hosts, update `snowpostHome` in `src/gifts.js` and rebuild both editors.
 
 ## Run or modify the app
 
@@ -33,15 +37,17 @@ Use Node.js 18 or newer. From the project folder run `npm ci`, then `npm run dev
 
 ## Play Lucky Reels
 
-Pull the lever down, tap the machine, use **Spin**, or press Space or Enter. Match three wrapped gifts in the center row. Gift symbols earned on a spin stay locked while the other drums turn. Each round is free and can end on the first spin. By spin two at least one gift is locked, by spin three at least two are locked, and spin four always delivers all three. The prize appears from the front slot and opens the sender’s card. **Read gift** reopens the card and **Play again** starts a fresh round. Tap the walking cat to hear a meow.
+Pull the lever down, tap the machine, use **Spin**, or press Space or Enter. Match three wrapped gifts in the center row. Gift symbols earned on a spin stay locked while the other drums turn. Each round is free and can end on the first spin. By spin two at least one gift is locked, by spin three at least two are locked, and spin four always delivers all three. The prize appears from the front slot and opens the sender’s card. **Read gift** reopens the card and **Play again** starts a fresh round. Tap the fluffy black cat to hear a meow and see a heart.
 
-The cabinet, illustrated drum strips, and cat are built in `slotCabinet.js`, `reelArt.js` and `roamingCat.js` under `src/scene/`. See `reelRules.js` for the lock and spin rules and `reels.js` for the animation, controls and prize.
+The cabinet and illustrated drum strips are built in `src/scene/slotCabinet.js` and `src/scene/reelArt.js`. See `reelRules.js` for the lock and spin rules and `reels.js` for the animation, controls and prize.
 
 ## Play Lucky Claw
 
 Aim by tapping or dragging across the prize bed, dragging the joystick, using the arrow keys or holding a direction button. Up moves toward the back row and down moves toward the front. Use the pink cabinet button, **Grab**, Space or Enter to drop the claw. Center the ring on the prize and let the claw settle. An off-center grip or moving grab can slip during the lift. The grip gets more forgiving after unsuccessful plays. After three plays without the gift, including plush catches, the claw lines up automatically and the next grab wins the gift.
 
 Catch a plush toy or go straight for the wrapped gift in the front row. The claw carries it to the prize chute and the personalized card opens with glitter. Dismiss the card to read it again or play another round. **Play again** restocks all the prizes.
+
+Both arcade games share the same 3D cat. It walks past the cabinet, sits at each end and steps aside for prize delivery. Use the cat button by touch or keyboard to pet it. With reduced motion enabled it stays seated. See `src/scene/catModel.js` for the fur and lights and `src/scene/roamingCat.js` for movement and interaction.
 
 The cabinet is built in `src/scene/cabinet.js`, the plush models in `src/scene/plush.js`, and the game and input logic in `src/scene/claw.js`. Original kitchen and claw links (versions 1 and 2) remain supported. Version 3 adds the scene, yarn, illustration, gift type and optional code or voucher. All three scenes also work as standalone HTML gifts.
 

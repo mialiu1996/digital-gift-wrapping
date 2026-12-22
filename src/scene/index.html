@@ -409,7 +409,7 @@
     #cat{position:absolute;left:var(--cat-x);bottom:8%;width:var(--cat-width);aspect-ratio:1;transform:translateX(-50%);border-radius:50%;transition:opacity .32s ease;touch-action:manipulation}
     #cat canvas{pointer-events:none;overflow:visible}
     #cat:focus-visible{outline:2px dashed #fff2cc;outline-offset:3px}
-    .machine #cat,.machine #weather,.designing #cat,.reading #cat{display:none}
+    .machine #weather,.designing #cat,.reading #cat{display:none}
     .open #cat{opacity:0;pointer-events:none;visibility:hidden}
     .designing:not(.machine) #forest{filter:blur(4px) brightness(.66);transform:scale(1.04)}
     body:not(.machine) .round,body:not(.machine) #close,body:not(.machine) #views{background:#360b0cca}
@@ -420,7 +420,7 @@
     .reels #player{color:#fff3d4;text-shadow:0 2px 6px #620815}
     .reels #dedication,.reels.editing #player,.reels.reading #player,.reels.editing #reel-controls{display:none}
     .reels.reading #reel-controls{visibility:hidden}
-    .reels #cat{bottom:auto;left:0;width:0;transform:none}
+    .reels #cat,.machine #cat{bottom:auto;left:0;width:0;transform:translate(-50%,-50%)}
     #reel-controls{position:absolute;bottom:max(19px,env(safe-area-inset-bottom));width:100%;text-align:center;font:800 clamp(.89rem,2.4vh,1.08rem)/1.3 Nunito,sans-serif;pointer-events:none}
     #reel-status{display:block;color:#fffae5;text-shadow:0 1px 3px #4e0202,0 1px 9px #800420;margin:0 auto 10px;padding:0 10px}
     #reel-controls button{pointer-events:auto;background:linear-gradient(#fff9e4,#ffe4b2);color:#820e21;box-shadow:inset 0 1px white,0 3px #d79660,0 5px #770514,0 6px 12px #60051955;border-radius:32px;padding:0 28px;min-height:46px;font-weight:900;min-width:165px}
@@ -429,6 +429,43 @@
     #reel-controls button:focus-visible{outline:3px solid white;outline-offset:6px}
     #reel-controls #replay{min-width:0;margin-right:12px;padding:0 17px}
     @media(max-height:500px){#reel-controls{bottom:10px}#reel-status{margin-bottom:5px}}
+    .card-menu{display:flex;align-items:center;justify-content:center;gap:8px;max-width:100%;flex-wrap:wrap}
+    #recipient-tools{display:contents}
+    #share-gift,.wrap-new,#share-sheet .link-buttons button{
+      border-radius:28px;display:inline-flex;align-items:center;justify-content:center;
+      gap:7px;min-height:44px;padding:9px 16px;font-weight:800;text-decoration:none;
+    }
+    #share-gift{color:#53111b;background:#fff2da;border:1px solid #fff2da}
+    #share-gift:hover{background:#fffcf6}
+    .wrap-new{color:#fff4dc;background:#971f2a;border:1px solid #f8c696;box-shadow:0 2px 6px #28050c44}
+    .wrap-new:hover{background:#79141e}
+    .card-menu svg{width:18px;height:18px}
+    .wrap-new:focus-visible,#share-gift:focus-visible{outline:3px solid #ffdc7f;outline-offset:3px}
+    #share-sheet{
+      font:600 1rem/1.45 Nunito,sans-serif;background:#fff8ea;color:#44151b;text-align:center;
+      border:1px solid #eabb8f;box-shadow:0 16px 70px #24091260,inset 0 0 0 5px #fff8ea,inset 0 0 0 6px #edd6b5;
+      padding:27px clamp(19px,5vw,34px) 25px;border-radius:22px;width:min(92vw,428px);max-height:94dvh;
+      overscroll-behavior:contain
+    }
+    #share-sheet::backdrop{background:#1d0d1cb8;backdrop-filter:blur(5px)}
+    #share-sheet h2{margin:0 16px;color:#841923;font:600 2.45rem/1.14 Caveat,cursive}
+    #share-sheet p{margin:11px 0 17px;text-wrap:pretty}
+    #share-sheet #share-close{position:absolute;top:10px;right:10px;width:40px;height:40px;display:grid;place-items:center}
+    #share-sheet input{width:100%;font:600 1rem Nunito,sans-serif;border:1px solid #dec9ac;padding:11px;border-radius:10px;color:#3b201f;background:#fffdf6;user-select:text;-webkit-user-select:text}
+    #share-sheet .link-buttons{display:flex;gap:8px;margin-top:12px}
+    #share-sheet .link-buttons button{background:#164a3e;color:#fff8ea;flex:1;padding:8px}
+    #share-sheet .link-buttons button:hover{background:#0b382d}
+    #share-sheet .link-buttons button[hidden]{display:none}
+    #share-sheet #share-notice{margin:6px 0 11px;min-height:1.45em;font-size:.94rem;color:#164a3e}
+    #share-sheet .create-link{display:inline-flex;align-items:center;gap:8px;text-decoration:none;font-weight:850;color:#841923;padding:7px 10px}
+    #share-sheet .create-link:hover{text-decoration:underline}
+    @media(max-width:520px),(max-height:500px){
+      .card-menu{gap:6px;font-size:.9rem}
+      .card-menu #share-gift,.card-menu .wrap-new{padding:9px 12px;gap:5px}
+      #prize-actions .card-menu:has(#recipient-tools:not([hidden])) #put-back{padding:0;width:44px;height:44px;justify-content:center;font-size:0;gap:0}
+    }
+    @media(max-width:340px){.card-menu #recipient-tools svg{display:none}}
+    @media(max-height:500px){#share-sheet{padding-block:15px}#share-sheet p{margin:5px 0 8px}#share-sheet #share-notice{margin:4px 0}}
     </style>
   </head>
   <body>
@@ -503,10 +540,28 @@
       <button id="copy-code">Copy code</button></div>
       <a id="destination" target="_blank" rel="noopener noreferrer" hidden></a>
       <a id="save-voucher" download="Snowpost-voucher.png" hidden>Save voucher</a>
+      <div class="card-menu">
+      <div id="recipient-tools" hidden>
+        <button id="share-gift" aria-haspopup="dialog"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M12 15V3m-5 5 5-5 5 5M5 11H3v10h18V11h-2"/></svg>Share gift</button>
+        <a class="wrap-new" target="_top"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M4 10v11h16V10M2 7h20v4H2zM12 7v14M12 7C3 7 4 2 7 2s5 5 5 5 2-5 5-5 4 5-5 5Z"/></svg>Wrap a gift</a>
+      </div>
       <button id="put-back">
         <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4l12 12M4 16 16 4" /></svg>Back to kitchen
       </button>
       </div>
+      </div>
+    </dialog>
+    <dialog id="share-sheet" aria-labelledby="share-title" aria-describedby="share-privacy">
+      <button id="share-close" aria-label="Close sharing"><svg viewBox="0 0 24 24" aria-hidden="true"><path d="M6 6l12 12M6 18 18 6"/></svg></button>
+      <h2 id="share-title">Share this gift</h2>
+      <p id="share-privacy"></p>
+      <input id="received-link" readonly aria-label="Gift link to share" />
+      <div class="link-buttons">
+        <button id="copy-received">Copy link</button>
+        <button id="send-received" hidden>Share link</button>
+      </div>
+      <p id="share-notice" role="status"></p>
+      <a class="create-link" target="_top">Wrap a gift <svg viewBox="0 0 24 24" aria-hidden="true"><path d="M3 12h17m-7-7 7 7-7 7"/></svg></a>
     </dialog>
     <script type="module" src="main.js"></script>
   </body>

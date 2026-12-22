@@ -545,7 +545,9 @@ export function makeRoom(scene) {
 
   // Window looks onto the same forest as the gift.
   let windowG = layer(back, 0.157, 3.54, 0.022, 0.603, 'z')
-  let view = new T.TextureLoader().load('forest.jpg')
+  let view = new T.TextureLoader().load(
+    getComputedStyle(document.getElementById('forest')).backgroundImage.slice(5, -2),
+  )
   view.colorSpace = T.SRGBColorSpace
   view.repeat.set(0.38, 0.93)
   view.offset.set(0.618, 0.055)

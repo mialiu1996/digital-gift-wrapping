@@ -1,5 +1,5 @@
 import * as T from 'three'
-import { RoundedBoxGeometry } from './vendor/RoundedBoxGeometry.js'
+import { RoundedBoxGeometry } from 'three/addons/geometries/RoundedBoxGeometry.js'
 export const pi = Math.PI,
   TAU = pi * 2,
   V = (...a) => new T.Vector3(...a),

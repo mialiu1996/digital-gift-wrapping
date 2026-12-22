@@ -1,0 +1,66 @@
+import { build } from 'esbuild'
+import { readFile, writeFile, mkdir } from 'node:fs/promises'
+import { createServer } from 'node:http'
+import { giftPage, original } from './src/gifts.js'
+const read = (path) => readFile(path, 'utf8')
+const data = async (path, mime) => 'data:' + mime + ';base64,' + (await readFile(path)).toString('base64')
+const font = await data('src/scene/vendor/caveat.woff2', 'font/woff2')
+const sans = await data(
+  'node_modules/@fontsource-variable/nunito-sans/files/nunito-sans-latin-wght-normal.woff2',
+  'font/woff2',
+)
+const woods = await data('src/scene/forest.jpg', 'image/jpeg')
+const pines = await data('src/scene/pines.jpg', 'image/jpeg')
+const bundle = async (entry, options = {}) => {
+  const result = await build({
+    entryPoints: [entry],
+    write: false,
+    bundle: true,
+    minify: true,
+    format: 'iife',
+    target: 'es2022',
+    legalComments: 'inline',
+    ...options,
+  })
+  return result.outputFiles[0].text.replace(/<\/script/gi, '<\\/script')
+}
+const licenses = async (paths) =>
+  '<!-- ' + (await Promise.all(paths.map(read))).join('\n').replaceAll('--', '–') + ' -->'
+const sceneLicenses = await licenses(['node_modules/three/LICENSE', 'src/scene/vendor/caveat-LICENSE.txt'])
+const appLicenses = await licenses([
+  'node_modules/react/LICENSE',
+  'node_modules/react-dom/LICENSE',
+  'node_modules/scheduler/LICENSE',
+  'node_modules/@fontsource-variable/nunito-sans/LICENSE',
+])
+const sceneCode = await bundle('src/scene/main.js')
+const scene =
+  (await read('src/scene/index.html'))
+    .replaceAll('vendor/caveat.woff2', font)
+    .replaceAll('forest.jpg', woods)
+    .replaceAll('pines.jpg', pines)
+    .replace('<script type="module" src="main.js"></script>', () => '<script>' + sceneCode + '</script>') +
+  sceneLicenses
+const appCode = await bundle('src/App.jsx', {
+  jsx: 'automatic',
+  define: { 'process.env.NODE_ENV': '"production"', SCENE_HTML: JSON.stringify(scene) },
+})
+const css = (await read('src/styles.css')).replaceAll('CAVEAT_FONT', font).replaceAll('NUNITO_FONT', sans)
+const app =
+  '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#153a62"><meta name="referrer" content="no-referrer"><title>Snowpost · A little winter gift</title><style>' +
+  css +
+  '</style></head><body><div id="root"></div><script>' +
+  appCode +
+  '</script></body></html>' +
+  appLicenses
+await mkdir('dist', { recursive: true })
+await writeFile('dist/index.html', app)
+if (process.argv.includes('--example')) await writeFile('dist/example.html', giftPage(scene, original))
+if (process.argv.includes('--serve')) {
+  const server = createServer((req, res) => {
+    res.setHeader('content-type', 'text/html; charset=utf-8')
+    res.setHeader('Cache-Control', 'no-store')
+    read('dist/index.html').then((html) => res.end(html))
+  })
+  server.listen(8215, '127.0.0.1', () => console.log('http://127.0.0.1:8215/'))
+}

@@ -3,8 +3,28 @@ import { pi, TAU, V, ease, clamp, group, mat, box, ball, shade, face, texture, s
 import { makeBow } from './gift.js'
 import { shower, ping } from './winter.js'
 
-const destination = new URL('https://jakobulmestrand.com/')
-const title = 'A gift for you'
+function linesFor(ctx, text, maxWidth) {
+  const lines = []
+  let current = ''
+  for (const word of text.split(' ')) {
+    const next = current ? current + ' ' + word : word
+    if (ctx.measureText(next).width <= maxWidth) {
+      current = next
+      continue
+    }
+    if (current) lines.push(current)
+    current = ''
+    for (const letter of word) {
+      if (ctx.measureText(current + letter).width > maxWidth) {
+        lines.push(current)
+        current = ''
+      }
+      current += letter
+    }
+  }
+  if (current) lines.push(current)
+  return lines
+}
 
 // A hollow box and a separate, pivoting lid. Keep the bow in the same family
 // as the large present, but reverse the paper and ribbon colors.
@@ -54,7 +74,14 @@ function smallPresent(bar) {
   return { parcel, hinge, origin }
 }
 
-function printedPaper() {
+// Extra paper height keeps the note readable on small screens.
+function paperHeight(data) {
+  if (!data.message) return 840
+  const portrait = innerWidth < 580 && innerHeight > innerWidth
+  const extra = portrait ? 280 : 30
+  return 840 + extra + Math.ceil(Math.max(0, data.message.length - 64) * (portrait ? 4.8 : 2.6))
+}
+function printedPaper(data, height) {
   return texture(
     (c, w, h) => {
       const random = seed(831)
@@ -127,17 +154,44 @@ function printedPaper() {
         c.fill()
       }
       c.textAlign = 'center'
+      const title = data.to ? 'For ' + data.to : 'A gift for you'
+      const label = data.url ? new URL(data.url).hostname : ''
+      const personalized = Boolean(data.message || data.from || data.to)
       c.fillStyle = '#16483b'
-      c.font = '600 184px Caveat'
-      c.fillText(title, w / 2, 444, w * 0.75)
-      c.fillStyle = '#af2332'
-      c.font = 'bold 59px "Trebuchet MS",sans-serif'
-      const label = destination.hostname
-      c.fillText(label, w / 2, 601, w * 0.72)
-      const length = Math.min(w * 0.72, c.measureText(label).width)
-      c.fillRect((w - length) / 2, 617, length, 3)
+      c.font = personalized ? '600 112px Caveat' : '600 184px Caveat'
+      c.fillText(title, w / 2, personalized ? 300 : 444, w * 0.75)
+      const bottom = (data.from ? (label ? 520 : 588) : label ? 585 : 661) + h - 840
+      if (data.message) {
+        let font = height > 1050 ? 72 : 62,
+          lines
+        do {
+          c.font = '500 ' + font + 'px "Trebuchet MS",sans-serif'
+          lines = linesFor(c, data.message, 1150)
+          if (lines.length * font * 1.14 <= bottom - 327 || font <= 24) break
+          font -= 2
+        } while (true)
+        let y = (327 + bottom) / 2 - (lines.length - 1) * font * 0.57 + font * 0.31
+        c.fillStyle = '#383d39'
+        for (let l of lines) {
+          c.fillText(l, w / 2, y, 1150)
+          y += font * 1.14
+        }
+      }
+      if (data.from) {
+        c.fillStyle = '#16483b'
+        c.font = '600 72px Caveat'
+        c.fillText('From ' + data.from, w / 2, data.message ? bottom + 61 : 451, 1070)
+      }
+      if (label) {
+        c.fillStyle = '#af2332'
+        c.font = 'bold 59px "Trebuchet MS",sans-serif'
+        const y = personalized && data.message ? h - 178 : 601
+        c.fillText(label, w / 2, y, w * 0.72)
+        const length = Math.min(w * 0.72, c.measureText(label).width)
+        c.fillRect((w - length) / 2, y + 14, length, 3)
+      }
       c.save()
-      c.translate(w / 2, 718)
+      c.translate(w / 2, h - 90)
       c.rotate(-0.11)
       c.beginPath()
       c.moveTo(0, 22)
@@ -147,37 +201,58 @@ function printedPaper() {
       c.restore()
     },
     1440,
-    840,
+    height,
   )
 }
-function makeCard(scene) {
+function makeCard(scene, data) {
   const card = group(scene)
+  const page = group(card)
   const foil = mat(0xd79c43, 0.27, 0.54)
-  box(card, 0x972034, 0, 0, -0.076, 6.014, 3.519, 0.081, 0.04)
-  box(card, foil, 0, 0, -0.019, 6.013, 3.515, 0.056, 0.027)
-  box(card, 0xffedcd, 0, 0, 0.022, 6, 3.5, 0.071, 0.034)
-  face(card, new T.MeshBasicMaterial({ map: printedPaper() }), 0, 0, 0.06, 5.975, 3.476)
+  box(page, 0x972034, 0, 0, -0.076, 6.014, 3.519, 0.081, 0.04)
+  box(page, foil, 0, 0, -0.019, 6.013, 3.515, 0.056, 0.027)
+  box(page, 0xffedcd, 0, 0, 0.022, 6, 3.5, 0.071, 0.034)
+  const print = face(page, new T.MeshBasicMaterial(), 0, 0, 0.06, 5.975, 3.476)
   const bow = makeBow(card)
   bow.scale.setScalar(0.354)
   bow.rotation.x = 0.83
   bow.position.set(0, 1.54, 0.095)
-  return card
+  return { card, print, bow, page }
 }
 
-export function makeSurprise(room, camera, environment, reduced) {
+export function makeSurprise(room, camera, environment, reduced, initial) {
   const { parcel, hinge, origin } = smallPresent(room.bar)
   const dialog = document.querySelector('#surprise'),
     link = document.querySelector('#gift-link'),
     back = document.querySelector('#put-back')
-  link.href = destination.href
-  link.setAttribute('aria-label', title + ' · Open ' + destination.hostname + ' in a new tab')
+  let details = initial,
+    rendered = null,
+    sheetHeight = 0
+  function personalize(data) {
+    details = data
+    const text = [
+      data.to ? 'For ' + data.to : 'A gift for you',
+      data.message,
+      data.from ? 'From ' + data.from : '',
+    ]
+      .filter(Boolean)
+      .join('. ')
+    dialog.setAttribute('aria-label', text)
+    if (data.url) {
+      link.href = data.url
+      link.setAttribute('aria-label', 'Open ' + new URL(data.url).hostname + ' in a new tab')
+    } else {
+      link.removeAttribute('href')
+      link.removeAttribute('aria-label')
+    }
+  }
+  personalize(initial)
   const foreground = new T.Scene()
   foreground.environment = environment
   foreground.environmentIntensity = 0.58
   const key = new T.DirectionalLight(0xfff1de, 2.14)
   key.position.set(-3, 6, 8)
   foreground.add(key, new T.HemisphereLight(0xfffbf4, 0xffcc9a, 1.09))
-  const card = makeCard(foreground)
+  const { card, print, bow, page } = makeCard(foreground, initial)
   const lens = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 3000)
   lens.position.z = 1300
   const veil = face(
@@ -209,7 +284,7 @@ export function makeSurprise(room, camera, environment, reduced) {
     tiltX = tiltY = 0
     document.body.classList.add('reading')
     dialog.showModal()
-    link.focus({ preventScroll: true })
+    ;(details.url ? link : back).focus({ preventScroll: true })
     location()
     if (!reduced) shower(innerWidth / 2 + at.x, innerHeight / 2 - at.y, 105)
     ping([1047, 1319, 1568, 2093], 0.057)
@@ -240,8 +315,20 @@ export function makeSurprise(room, camera, environment, reduced) {
   function draw(renderer, dt, t) {
     if (!dialog.open) return
     const w = innerWidth,
-      h = innerHeight,
-      width = Math.min(570, w * 0.86, (h - 120) * 1.55)
+      h = innerHeight
+    const nextHeight = paperHeight(details)
+    if (rendered !== details || sheetHeight !== nextHeight) {
+      sheetHeight = nextHeight
+      print.material.map?.dispose()
+      print.material.map = printedPaper(details, sheetHeight)
+      print.material.needsUpdate = true
+      page.scale.y = sheetHeight / 840
+      bow.position.y = 1.75 * page.scale.y - 0.21
+      rendered = details
+      lastWidth = 0
+    }
+    const ratio = sheetHeight / 1440
+    const width = Math.min(570, w * 0.89, Math.max(145, h - 152) / (ratio + 0.035))
     if (w !== lastWidth || h !== lastHeight) {
       lastWidth = w
       lastHeight = h
@@ -249,8 +336,8 @@ export function makeSurprise(room, camera, environment, reduced) {
       lens.updateProjectionMatrix()
       veil.scale.set(w, h, 1)
       link.style.width = width + 'px'
-      link.style.height = (width * 3.5) / 6 + 'px'
-      back.style.marginTop = (width * 3.5) / 12 + 26 + 'px'
+      link.style.height = width * ratio + 'px'
+      back.style.marginTop = (width * ratio) / 2 + 26 + 'px'
     }
     phase = clamp(phase + ((closing ? -1 : 1) * dt) / (reduced ? 0.085 : closing ? 0.54 : 1.04))
     hinge.rotation.x = -1.95 * ease(0, 0.29, phase)
@@ -282,11 +369,19 @@ export function makeSurprise(room, camera, environment, reduced) {
       -0.27 * flying + (reduced ? 0 : 0.013 * Math.sin(t * 1.35) * u),
     )
     link.style.visibility = back.style.visibility = phase >= 0.92 && !closing ? 'visible' : 'hidden'
-    if (phase === 1 && document.activeElement === dialog) link.focus({ preventScroll: true })
+    if (phase === 1 && document.activeElement === dialog)
+      (details.url ? link : back).focus({ preventScroll: true })
     renderer.autoClear = false
     renderer.clearDepth()
     renderer.render(foreground, lens)
     renderer.autoClear = true
   }
-  return { draw, active: () => dialog.open }
+  function dismiss() {
+    closing = false
+    phase = 0
+    hinge.rotation.x = 0
+    document.body.classList.remove('reading')
+    dialog.close()
+  }
+  return { draw, personalize, dismiss, active: () => dialog.open }
 }

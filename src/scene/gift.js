@@ -1,3 +1,4 @@
+import { ribbons } from '../gifts.js'
 import * as T from 'three'
 import {
   pi,
@@ -150,7 +151,7 @@ function ribbon(p, coords, width, tail = false, satin = velvet, edging = hem) {
   mesh(p, geo, satin)
   for (let e of edges) tube(p, edging, e, 0.009, 72)
 }
-function tag(lid) {
+function tag(lid, name) {
   let p = group(lid, 1.58, -0.32, 3.26)
   p.rotation.z = 0.31
   p.rotation.y = 0.18
@@ -161,7 +162,13 @@ function tag(lid) {
       c.fillStyle = '#9f1d29'
       c.textAlign = 'center'
       c.font = '600 152px Caveat'
-      c.fillText('For you', w / 2, 375)
+      if (!name) c.fillText('For you', w / 2, 375)
+      else {
+        c.font = '600 104px Caveat'
+        c.fillText('For', w / 2, 258)
+        c.font = '600 138px Caveat'
+        c.fillText(name, w / 2, 389, 437)
+      }
       c.translate(253, 482)
       c.rotate(-0.16)
       c.beginPath()
@@ -249,7 +256,26 @@ export function makeGift(scene) {
   const bow = makeBow(lid)
   bow.position.y = 0.08
   bow.rotation.y = 0.43
-  let label = tag(lid)
+  let name = '',
+    label = tag(lid, name)
+  function personalize(data) {
+    if (name !== data.to) {
+      lid.remove(label)
+      label.traverse((o) => {
+        if (Array.isArray(o.material)) {
+          o.material[0].map.dispose()
+          o.material.forEach((m) => m.dispose())
+          o.geometry.dispose()
+        } else if (o.geometry?.type === 'TubeGeometry') o.geometry.dispose()
+      })
+      name = data.to
+      label = tag(lid, name)
+    }
+    const selected = ribbons[data.ribbon]
+    velvet.color.set(selected.color)
+    velvet.sheenColor.set(selected.shine)
+    seam.color.copy(velvet.color).multiplyScalar(0.48)
+  }
   function update(t, time, hover) {
     const u = ease(0.03, 0.44, t),
       fall = ease(0.2, 0.62, t)
@@ -268,7 +294,7 @@ export function makeGift(scene) {
     gift.visible = t < 0.7
     gift.scale.y = 1 - 0.98 * ease(0.62, 0.705, t)
   }
-  return { gift, update }
+  return { gift, update, personalize }
 }
 
 export function makeBow(parent, satin = velvet, edging = hem) {

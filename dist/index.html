@@ -1,0 +1,304 @@
+<!doctype html>
+<html lang="en">
+  <head>
+    <meta charset="utf-8" />
+    <meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover" />
+    <title>A Little Winter Gift</title>
+    <meta name="theme-color" content="#153a62" />
+    <meta
+      name="description"
+      content="Unwrap a snowy surprise and play with every detail of a little holiday kitchen."
+    />
+    <link rel="preload" href="vendor/caveat.woff2" as="font" type="font/woff2" crossorigin />
+    <script type="importmap">
+      { "imports": { "three": "./vendor/three.js" } }
+    </script>
+    <style>
+      @font-face {
+        font-family: Caveat;
+        src: url(vendor/caveat.woff2);
+        font-weight: 600;
+        font-display: swap;
+      }
+      * {
+        box-sizing: border-box;
+      }
+      body {
+        margin: 0;
+        overflow: hidden;
+        background: #194673;
+        color: #fffaf0;
+        font:
+          500 1rem 'Avenir Next',
+          'Trebuchet MS',
+          sans-serif;
+        user-select: none;
+        -webkit-user-select: none;
+      }
+      #forest,
+      canvas,
+      main {
+        position: absolute;
+        inset: 0;
+        width: 100%;
+        height: 100%;
+        display: block;
+      }
+      #forest {
+        background: center center / cover url(forest.jpg);
+        transition:
+          filter 1.4s,
+          transform 1.8s;
+      }
+      .open #forest {
+        filter: blur(6px) saturate(0.72) brightness(0.88);
+        transform: scale(1.09);
+      }
+      main {
+        touch-action: none;
+      }
+      #snow {
+        pointer-events: none;
+      }
+      button {
+        color: inherit;
+        cursor: pointer;
+        background: none;
+        border: 0;
+        font: inherit;
+        padding: 0;
+        -webkit-tap-highlight-color: transparent;
+        touch-action: manipulation;
+      }
+      button:focus-visible {
+        outline: 3px solid #ffc669;
+        outline-offset: 4px;
+      }
+      nav,
+      #close,
+      #views {
+        position: absolute;
+        display: flex;
+        gap: 12px;
+        top: max(env(safe-area-inset-top), 24px);
+        right: 26px;
+      }
+      .round,
+      #close,
+      #views {
+        background: rgba(15, 46, 87, 0.43);
+        border: 1px solid #edf8ff70;
+        border-radius: 32px;
+        align-items: center;
+        justify-content: center;
+        transition: background 0.22s;
+      }
+      .round,
+      #views button {
+        width: 44px;
+        height: 44px;
+        display: grid;
+        place-items: center;
+      }
+      .round:hover,
+      #close:hover,
+      #views:hover {
+        background: #123459c9;
+      }
+      svg {
+        fill: none;
+        stroke: currentColor;
+        stroke-width: 1.75;
+        stroke-linecap: round;
+        stroke-linejoin: round;
+        width: 22px;
+        height: 22px;
+        display: block;
+      }
+      #open {
+        position: absolute;
+        top: calc(50% + min(30.7vh, 41vw));
+        left: 50%;
+        transform: translateX(-50%) rotate(-5deg);
+        font:
+          600 clamp(1.8rem, 4.2vh, 2.7rem) / 1.2 Caveat,
+          cursive;
+        color: #173c66;
+        text-shadow: 0 1px 5px #fff9;
+        white-space: nowrap;
+        transition: opacity 0.25s;
+      }
+      #open svg {
+        width: 1.7em;
+        height: 1.55em;
+        position: absolute;
+        bottom: 0.4em;
+        left: 103%;
+        transform: rotate(5deg);
+        stroke-width: 2.6;
+        transition: transform 0.35s;
+      }
+      #open:hover svg {
+        transform: translateY(-5px);
+      }
+      .open #open,
+      .open #hintBox,
+      body:not(.ready) .inside {
+        opacity: 0;
+        visibility: hidden;
+        pointer-events: none;
+      }
+      #close {
+        left: 24px;
+        right: auto;
+        height: 44px;
+        gap: 9px;
+        padding: 0 17px;
+        font-size: 0.95rem;
+      }
+      #views {
+        top: auto;
+        bottom: max(22px, env(safe-area-inset-bottom));
+        gap: 0;
+        background: #133861ad;
+      }
+      #tip,
+      #guide,
+      #keys {
+        pointer-events: none;
+        position: absolute;
+        padding: 8px 15px;
+        border-radius: 24px;
+        background: #102e4dda;
+        white-space: nowrap;
+        font-size: 0.95rem;
+      }
+      #guide,
+      #keys {
+        left: 50%;
+        bottom: 24px;
+        transform: translateX(-50%);
+        transition: opacity 0.55s;
+      }
+      #keys {
+        bottom: auto;
+        top: 15px;
+      }
+      [hidden] {
+        display: none !important;
+      }
+      .tap {
+        display: none;
+      }
+      @media (pointer: coarse) {
+        .tap {
+          display: inline;
+        }
+        .click {
+          display: none;
+        }
+      }
+      @media (max-width: 700px) {
+        nav,
+        #close {
+          top: max(env(safe-area-inset-top), 16px);
+        }
+        nav,
+        #views {
+          right: 16px;
+          gap: 6px;
+        }
+        #close {
+          left: 16px;
+        }
+        #guide {
+          bottom: 86px;
+        }
+        #views {
+          left: 50%;
+          right: auto;
+          transform: translateX(-50%);
+        }
+        #keys {
+          top: 72px;
+        }
+      }
+      @media (max-aspect-ratio: 4/5) {
+        #forest {
+          background-image: url(pines.jpg);
+          background-size: 100% 130%;
+          background-position: center bottom;
+        }
+      }
+      @media (max-height: 480px) {
+        nav,
+        #close {
+          top: 12px;
+        }
+        #views {
+          right: 12px;
+          left: auto;
+          bottom: 12px;
+          transform: none;
+        }
+        #guide {
+          display: none;
+        }
+        #open {
+          font-size: 1.55rem;
+        }
+      }
+      @media (prefers-reduced-motion: reduce) {
+        * {
+          transition: none !important;
+        }
+      }
+    </style>
+  </head>
+  <body>
+    <main>
+      <div id="forest"></div>
+      <canvas id="stage" aria-label="Three-dimensional winter gift"></canvas
+      ><canvas id="snow" aria-hidden="true"></canvas>
+    </main>
+    <button id="open">
+      <span class="click">Click</span><span class="tap">Tap</span> to unwrap<svg
+        viewBox="0 0 62 56"
+        aria-hidden="true"
+      >
+        <path d="M3 48Q26 57 42 39Q54 22 37 23C22 23 30 55 49 34Q61 20 48 4M43 20L47 3L60 13" />
+      </svg>
+    </button>
+    <nav>
+      <button class="round" id="sound" aria-label="Turn sound on" title="Turn sound on" aria-pressed="false">
+        <svg viewBox="0 0 24 24">
+          <path d="M3 9h4l5-4v14l-5-4H3z" />
+          <path id="waves" d="m16 10 5 5m0-5-5 5" />
+        </svg>
+      </button>
+      <button class="round" id="full" aria-label="Full screen" title="Full screen">
+        <svg viewBox="0 0 24 24"><path d="M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5" /></svg>
+      </button>
+    </nav>
+    <button id="close" class="inside">
+      <svg viewBox="0 0 24 24">
+        <path
+          d="M4 11h16v10H4zM2 7h20v4H2zm10 0v14M12 7C5 7 4 2 7.5 2 10 2 12 7 12 7s2-5 4.5-5C20 2 19 7 12 7Z"
+        /></svg
+      >Wrap again
+    </button>
+    <div id="views" class="inside">
+      <button id="minus" aria-label="Zoom out" title="Zoom out">
+        <svg viewBox="0 0 24 24"><path d="M5 12h14" /></svg></button
+      ><button id="reset" title="Reset view" aria-label="Reset view">
+        <svg viewBox="0 0 24 24"><path d="M4 10a8 8 0 1 1 2 8M4 4v6h6" /></svg></button
+      ><button id="plus" title="Zoom in" aria-label="Zoom in">
+        <svg viewBox="0 0 24 24"><path d="M5 12h14M12 5v14" /></svg>
+      </button>
+    </div>
+    <div class="inside" id="guide">Touch an object · Drag to look around</div>
+    <div id="tip" hidden></div>
+    <div id="keys" hidden role="status"></div>
+    <script type="module" src="main.js"></script>
+  </body>
+</html>

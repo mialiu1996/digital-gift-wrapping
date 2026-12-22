@@ -1,30 +1,9 @@
 import * as T from 'three'
-import { pi, TAU, V, ease, clamp, group, mat, box, ball, shade, face, texture, seed } from './model.js'
+import { pi, V, ease, clamp, group, mat, box, shade, face } from './model.js'
 import { makeBow } from './gift.js'
 import { shower, ping } from './winter.js'
 
-function linesFor(ctx, text, maxWidth) {
-  const lines = []
-  let current = ''
-  for (const word of text.split(' ')) {
-    const next = current ? current + ' ' + word : word
-    if (ctx.measureText(next).width <= maxWidth) {
-      current = next
-      continue
-    }
-    if (current) lines.push(current)
-    current = ''
-    for (const letter of word) {
-      if (ctx.measureText(current + letter).width > maxWidth) {
-        lines.push(current)
-        current = ''
-      }
-      current += letter
-    }
-  }
-  if (current) lines.push(current)
-  return lines
-}
+import { knitCard } from './knit.js'
 
 // A hollow box and a separate, pivoting lid. Keep the bow in the same family
 // as the large present, but reverse the paper and ribbon colors.
@@ -74,149 +53,14 @@ export function smallPresent(bar) {
   return { parcel, hinge, origin, foil, red }
 }
 
-// Extra paper height keeps the note readable on small screens.
-function paperHeight(data) {
-  if (!data.message) return 840
-  const portrait = innerWidth < 580 && innerHeight > innerWidth
-  const extra = portrait ? 280 : 30
-  return 840 + extra + Math.ceil(Math.max(0, data.message.length - 64) * (portrait ? 4.8 : 2.6))
-}
-function printedPaper(data, height) {
-  return texture(
-    (c, w, h) => {
-      const random = seed(831)
-      c.fillStyle = '#ffefd2'
-      c.fillRect(0, 0, w, h)
-      // Fine paper fibers and a double rule printed in antique gold.
-      for (let i = 0; i < 125000; i++) {
-        c.fillStyle = random() > 0.5 ? '#894a1310' : '#fffdf9b0'
-        c.fillRect(random() * w, random() * h, random() * 3, 1.7)
-      }
-      for (const [inset, width] of [
-        [34, 6],
-        [51, 2.4],
-      ]) {
-        c.strokeStyle = '#c59743'
-        c.lineWidth = width
-        c.beginPath()
-        c.roundRect(inset, inset, w - 2 * inset, h - 2 * inset, 24)
-        c.stroke()
-      }
-      function berry(x, y, r) {
-        c.fillStyle = '#af1e29'
-        c.beginPath()
-        c.arc(x, y, r, 0, TAU)
-        c.fill()
-        c.fillStyle = '#fa8a6e'
-        c.beginPath()
-        c.arc(x - 4, y - 5, r * 0.26, 0, TAU)
-        c.fill()
-      }
-      function sprig(a, length) {
-        c.save()
-        c.rotate(a)
-        c.lineCap = 'round'
-        c.lineWidth = 5
-        c.strokeStyle = '#456141'
-        c.beginPath()
-        c.moveTo(0, 0)
-        c.lineTo(length, 0)
-        c.stroke()
-        for (let j = 0; j < 7; j++)
-          for (let d of [-1, 1]) {
-            c.fillStyle = ['#124a38', '#28705a', '#527451'][(j + (d + 1)) % 3]
-            c.beginPath()
-            c.ellipse(20 + (j * length) / 7, d * (14 - j), 31 - j * 2, 9 - j * 0.42, d * 0.53, 0, TAU)
-            c.fill()
-          }
-        c.restore()
-      }
-      for (let x of [-1, 1])
-        for (let y of [-1, 1]) {
-          c.save()
-          c.translate(x === 1 ? 80 : w - 80, y === 1 ? 80 : h - 80)
-          c.scale(x, y)
-          sprig(0.105, 190)
-          sprig(1.48, 133)
-          sprig(0.72, 88)
-          berry(-8, 14, 16)
-          berry(25, 19, 17)
-          berry(9, -10, 17)
-          c.restore()
-        }
-      for (let i = 0; i < 30; i++) {
-        let x = (i % 2 ? 1 : -1) * random() * w * 0.385 + w / 2,
-          y = random() * h * 0.76 + h * 0.12
-        if (Math.abs(x - w / 2) < w * 0.33 && y > h * 0.25) continue
-        c.fillStyle = '#c09340'
-        c.beginPath()
-        c.arc(x, y, 2 + random() * 3, 0, TAU)
-        c.fill()
-      }
-      c.textAlign = 'center'
-      const title = data.to ? 'For ' + data.to : 'A gift for you'
-      const label = data.url ? new URL(data.url).hostname : ''
-      const personalized = Boolean(data.message || data.from || data.to)
-      c.fillStyle = '#16483b'
-      c.font = personalized ? '600 112px Caveat' : '600 184px Caveat'
-      c.fillText(title, w / 2, personalized ? 300 : 444, w * 0.75)
-      const bottom = (data.from ? (label ? 520 : 588) : label ? 585 : 661) + h - 840
-      if (data.message) {
-        let font = height > 1050 ? 72 : 62,
-          lines
-        do {
-          c.font = '500 ' + font + 'px "Trebuchet MS",sans-serif'
-          lines = linesFor(c, data.message, 1150)
-          if (lines.length * font * 1.14 <= bottom - 327 || font <= 24) break
-          font -= 2
-        } while (true)
-        let y = (327 + bottom) / 2 - (lines.length - 1) * font * 0.57 + font * 0.31
-        c.fillStyle = '#383d39'
-        for (let l of lines) {
-          c.fillText(l, w / 2, y, 1150)
-          y += font * 1.14
-        }
-      }
-      if (data.from) {
-        c.fillStyle = '#16483b'
-        c.font = '600 72px Caveat'
-        c.fillText('From ' + data.from, w / 2, data.message ? bottom + 61 : 451, 1070)
-      }
-      if (label) {
-        c.fillStyle = '#af2332'
-        c.font = 'bold 59px "Trebuchet MS",sans-serif'
-        const y = personalized && data.message ? h - 178 : 601
-        c.fillText(label, w / 2, y, w * 0.72)
-        const length = Math.min(w * 0.72, c.measureText(label).width)
-        c.fillRect((w - length) / 2, y + 14, length, 3)
-      }
-      c.save()
-      c.translate(w / 2, h - 90)
-      c.rotate(-0.11)
-      c.beginPath()
-      c.moveTo(0, 22)
-      c.bezierCurveTo(-75, -28, -18, -46, 0, -12)
-      c.bezierCurveTo(25, -50, 64, -20, 0, 22)
-      c.fill()
-      c.restore()
-    },
-    1440,
-    height,
-  )
-}
-function makeCard(scene, data) {
+function makeCard(scene) {
   const card = group(scene)
   const page = group(card)
-  const foil = mat(0xd79c43, 0.27, 0.54)
-  box(page, 0x972034, 0, 0, -0.076, 6.014, 3.519, 0.081, 0.04)
-  box(page, foil, 0, 0, -0.019, 6.013, 3.515, 0.056, 0.027)
-  box(page, 0xffedcd, 0, 0, 0.022, 6, 3.5, 0.071, 0.034)
-  const print = face(page, new T.MeshBasicMaterial(), 0, 0, 0.06, 5.975, 3.476)
-  const bow = makeBow(card)
-  bow.scale.setScalar(0.354)
-  bow.rotation.x = 0.83
-  bow.position.set(0, 1.54, 0.095)
-  return { card, print, bow, page }
+  const wool = mat(0x87091e, 0.93)
+  box(page, wool, 0, 0, -0.076, 6, 7.5, 0.205, 0.102, 5)
+  const fabric = mat(0xffffff, 0.965, 0, { alphaTest: 0.45, bumpScale: 0.031 })
+  const print = face(page, fabric, 0, 0, 0.03, 6, 7.5)
+  return { card, print, page }
 }
 
 export function makeSurprise(room, camera, environment, reduced, initial) {
@@ -226,7 +70,7 @@ export function makeSurprise(room, camera, environment, reduced, initial) {
     back = document.querySelector('#put-back')
   let details = initial,
     rendered = null,
-    sheetHeight = 0
+    landscape = false
   function personalize(data) {
     details = data
     const text = [
@@ -248,11 +92,11 @@ export function makeSurprise(room, camera, environment, reduced, initial) {
   personalize(initial)
   const foreground = new T.Scene()
   foreground.environment = environment
-  foreground.environmentIntensity = 0.58
-  const key = new T.DirectionalLight(0xfff1de, 2.14)
+  foreground.environmentIntensity = 0.375
+  const key = new T.DirectionalLight(0xfff8ec, 1.58)
   key.position.set(-3, 6, 8)
-  foreground.add(key, new T.HemisphereLight(0xfffbf4, 0xffcc9a, 1.09))
-  const { card, print, bow, page } = makeCard(foreground, initial)
+  foreground.add(key, new T.HemisphereLight(0xfffbf4, 0xffddbf, 0.68))
+  const { card, print, page } = makeCard(foreground)
   const lens = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 3000)
   lens.position.z = 1300
   const veil = face(
@@ -317,19 +161,21 @@ export function makeSurprise(room, camera, environment, reduced, initial) {
     if (!dialog.open) return
     const w = innerWidth,
       h = innerHeight
-    const nextHeight = paperHeight(details)
-    if (rendered !== details || sheetHeight !== nextHeight) {
-      sheetHeight = nextHeight
+    const wide = h < 515 && w > h * 1.28
+    const ratio = wide ? 1100 / 1920 : 1.25
+    if (rendered !== details || wide !== landscape) {
+      landscape = wide
       print.material.map?.dispose()
-      print.material.map = printedPaper(details, sheetHeight)
+      const surface = knitCard(details, wide)
+      print.material.map = surface
+      print.material.bumpMap = surface
       print.material.needsUpdate = true
-      page.scale.y = sheetHeight / 840
-      bow.position.y = 1.75 * page.scale.y - 0.21
+      page.scale.y = ratio / 1.25
       rendered = details
       lastWidth = 0
     }
-    const ratio = sheetHeight / 1440
-    const width = Math.min(570, w * 0.89, Math.max(145, h - 152) / (ratio + 0.035))
+    const width = Math.min(wide ? 720 : 528, w * 0.893, Math.max(108, h - 116) / (ratio + 0.013))
+    const offset = Math.min(24, h * 0.055)
     if (w !== lastWidth || h !== lastHeight) {
       lastWidth = w
       lastHeight = h
@@ -338,7 +184,8 @@ export function makeSurprise(room, camera, environment, reduced, initial) {
       veil.scale.set(w, h, 1)
       link.style.width = width + 'px'
       link.style.height = width * ratio + 'px'
-      back.style.marginTop = (width * ratio) / 2 + 26 + 'px'
+      link.style.marginTop = -offset + 'px'
+      back.style.marginTop = (width * ratio) / 2 + 20 - offset + 'px'
     }
     phase = clamp(phase + ((closing ? -1 : 1) * dt) / (reduced ? 0.085 : closing ? 0.54 : 1.04))
     hinge.rotation.x = -1.95 * ease(0, 0.29, phase)
@@ -360,7 +207,7 @@ export function makeSurprise(room, camera, environment, reduced, initial) {
     const flying = reduced ? 0 : one
     card.position.set(
       at.x * flying,
-      at.y * flying + Math.sin(u * pi) * Math.min(96, h * 0.12) * (reduced ? 0 : 1),
+      at.y * flying + offset * u + Math.sin(u * pi) * Math.min(96, h * 0.12) * (reduced ? 0 : 1),
       0,
     )
     card.scale.setScalar(Math.max(0.001, (width / 6) * (reduced ? 1 : u)))

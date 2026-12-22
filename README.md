@@ -64,3 +64,7 @@ For a new interaction, create a group with its origin at the hinge or contact po
 The folding principle and staged reveal are adapted from [Dksie09/unfold](https://github.com/Dksie09/unfold), especially [fold.ts](https://github.com/Dksie09/unfold/blob/main/lib/fold.ts) and [Book.tsx](https://github.com/Dksie09/unfold/blob/main/components/Book.tsx). The snow responds to the pointer in the spirit of [Melike Turgut’s powdered sugar](https://www.meliketurgut.com/). The miniature kitchen is modeled from the supplied reference. The winter scenery is generated artwork. See ART.md for the two prompts.
 
 Three.js r170 and its RoomEnvironment and RoundedBoxGeometry helpers are included under MIT. Caveat SemiBold and Nunito Sans are included under the SIL Open Font License. The build embeds dependency notices in the generated documents.
+
+## Knitted card
+
+Both scenes use the same knitted card. The fabric and embroidered tree are embedded in the build. The lettering in `src/scene/knit.js` is generated from each gift in the browser. The stitch shading follows the glyph contours, including names with accents and non-Latin text. The surface doubles as a bump map on the 3D card. The layout switches to a side-by-side design on short landscape screens. Existing gift links use this design automatically. Previously downloaded files retain their original artwork.

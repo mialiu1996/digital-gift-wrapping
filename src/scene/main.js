@@ -5,6 +5,7 @@ import { pi, ease, clamp, shade, group, texture, face } from './model.js'
 import { makeSurprise } from './surprise.js'
 import { makeGift } from './gift.js'
 import { resizeSnow, snow, ping, shower } from './winter.js'
+import { yarnReady } from './knit.js'
 import { playClaw } from './claw.js'
 import { makeRoom } from './room.js'
 const giftCode = document.querySelector('meta[name=gift]').content
@@ -55,6 +56,7 @@ async function start() {
       $('full').setAttribute('aria-label', label)
     }
   }
+  await yarnReady
   if (initial.format === 'claw') {
     await document.fonts.load('600 64px Caveat').catch(() => {})
     return playClaw({ renderer, scene, camera, canvas, initial })

@@ -11,3 +11,7 @@ Create a 16:9 landscape full-bleed environment illustration for the background o
 The landscape above was supplied as the reference for this edit.
 
 Create a tall 9:19.5 portrait version of this winter forest background for a phone screen. Preserve the same blue atmosphere, snowy firs framing the far left and right edges, tiny golden lights and empty snow clearing. Recompose for the tall format, keeping the branches and flakes naturally proportioned. Keep a generous empty sky reaching down to 60% of the frame, a snow-covered foreground filling the bottom 40%, a wide empty center, and fir trees mostly cropped at the edges. No central object or shadow, no words.
+
+## src/scene/knit.jpg
+
+Generated with the built-in Imagegen tool from a description of the user's knitted greeting card reference. An overhead macro of a full-bleed crimson stockinette knit with ribbed hems, a raised evergreen yarn tree, small ivory French knots and snowflakes, and a gold star. Leave plain knitting above and below for custom lettering. The names, message and URL are rendered separately at runtime.

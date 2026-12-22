@@ -26,17 +26,22 @@ const bundle = async (entry, options = {}) => {
 }
 const licenses = async (paths) =>
   '<!-- ' + (await Promise.all(paths.map(read))).join('\n').replaceAll('--', '–') + ' -->'
-const sceneLicenses = await licenses(['node_modules/three/LICENSE', 'src/scene/vendor/caveat-LICENSE.txt'])
+const sceneLicenses = await licenses([
+  'node_modules/three/LICENSE',
+  'src/scene/vendor/caveat-LICENSE.txt',
+  'node_modules/@fontsource-variable/nunito-sans/LICENSE',
+])
 const appLicenses = await licenses([
   'node_modules/react/LICENSE',
   'node_modules/react-dom/LICENSE',
   'node_modules/scheduler/LICENSE',
-  'node_modules/@fontsource-variable/nunito-sans/LICENSE',
 ])
-const sceneCode = await bundle('src/scene/main.js')
+const knit = await data('src/scene/knit.jpg', 'image/jpeg')
+const sceneCode = await bundle('src/scene/main.js', { define: { KNIT_IMAGE: JSON.stringify(knit) } })
 const scene =
   (await read('src/scene/index.html'))
     .replaceAll('vendor/caveat.woff2', font)
+    .replaceAll('NUNITO_FONT', sans)
     .replaceAll('forest.jpg', woods)
     .replaceAll('pines.jpg', pines)
     .replace('<script type="module" src="main.js"></script>', () => '<script>' + sceneCode + '</script>') +

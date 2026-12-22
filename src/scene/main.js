@@ -3,6 +3,7 @@ import * as T from 'three'
 import { RoomEnvironment } from 'three/addons/environments/RoomEnvironment.js'
 import { pi, ease, clamp, shade, group, texture, face } from './model.js'
 import { makeSurprise } from './surprise.js'
+import { makeParlor } from './parlor.js'
 import { makeGift } from './gift.js'
 import { resizeSnow, snow, ping, shower } from './winter.js'
 import { yarnReady } from './knit.js'
@@ -128,6 +129,7 @@ async function start() {
     pX = 0,
     pY = 0
   let reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+  const parlor = makeParlor(reduced)
   const surprise = makeSurprise(room, camera, scene.environment, reduced, initial)
   function apply(data) {
     const safe = cleanGift(data)
@@ -144,6 +146,7 @@ async function start() {
       editing = mode === 'edit'
       preview = mode === 'preview'
       stageX = x
+      parlor.resize(editing, stageX)
       body.classList.toggle('editing', editing)
       body.classList.toggle('preview', preview)
       apply(data)
@@ -167,6 +170,7 @@ async function start() {
     renderer.setSize(w, h, false)
     Object.assign(camera, { top: h / 2, bottom: -h / 2, left: -w / 2, right: w / 2 })
     resizeSnow()
+    parlor.resize(editing, stageX)
   }
   addEventListener('resize', resize)
   resize()
@@ -354,12 +358,11 @@ async function start() {
     X += (yaw - X) * d
     Y += (pitch - Y) * d
     Z += (zoom - Z) * d
-    let az = 0.56 + (0.785 - 0.56) * k + X + Math.sin(time * 0.57) * 0.032 * (1 - k),
-      el = 0.358 + 0.066 * k + Y
-    let scale = Math.min(innerHeight / 16.2, innerWidth / 12.1),
+    let az = 0.5 + (0.785 - 0.5) * k + X + Math.sin(time * 0.57) * 0.032 * (1 - k),
+      el = 0.279 + 0.145 * k + Y
+    let scale = Math.min(innerHeight / 14.15, innerWidth / 10.95),
       final = Math.min((innerHeight - (innerWidth < 700 ? 108 : 32)) / 8.66, innerWidth / 9.02)
-    if (editing)
-      scale = Math.min(innerHeight / (innerWidth <= 780 ? 13.8 : 15.5), (innerWidth * stageX * 2) / 12.45)
+    if (editing) scale = Math.min(innerHeight / 13.75, (innerWidth * stageX * 2) / 13.75)
     camera.zoom = T.MathUtils.lerp(scale, final, k) * Z
     let cy = editing ? 3.01 : 3.18 - 0.43 * k
     camera.position.set(
@@ -368,7 +371,14 @@ async function start() {
       24 * Math.cos(el) * Math.cos(az),
     )
     camera.lookAt(0, cy, 0)
-    camera.translateX(((editing ? 0.5 - stageX : 0) * innerWidth - pX) / camera.zoom)
+    const shift = editing ? 0.5 - stageX * 1.12 : 0
+    camera.translateX((shift * innerWidth - pX) / camera.zoom)
+    // Keep the near corner on the tabletop across phone, tablet and desktop aspect ratios.
+    const bottom = innerHeight * (editing ? (innerWidth <= 780 ? 0.867 : 0.882) : 0.859)
+    camera.translateY(
+      ((bottom - innerHeight * 0.5 - (cy * Math.cos(el) + 4.06 * Math.sin(el)) * scale) * (1 - k)) /
+        camera.zoom,
+    )
     camera.translateY(pY / camera.zoom)
     camera.updateProjectionMatrix()
     const light = room.light
@@ -379,6 +389,7 @@ async function start() {
     if (progress < 1 || last !== 1 || now < redrawUntil) renderer.shadowMap.needsUpdate = true
     renderer.render(scene, camera)
     surprise.draw(renderer, dt, time)
+    parlor.draw(time, progress)
     snow(reduced ? 0 : dt, time, surprise.active() ? 1 : k)
     requestAnimationFrame(frame)
   }

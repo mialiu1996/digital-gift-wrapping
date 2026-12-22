@@ -19,3 +19,9 @@ Generated with the built-in Imagegen tool from a description of the user's knitt
 ## src/scene/patches.webp
 
 A transparent sheet of six wool appliqués created with Imagegen for Snowpost. The first row contains a decorated fir, a pink wishing star with two gold stars, and Santa holding a parcel. The second row contains a red heart, a snowman in a wool hat and scarf, and a blue present with a gold bow. Each patch occupies a 512 × 512 cell. The card renderer isolates the patch, adds a soft contact shadow and layers it over a dyed strip from knit.jpg.
+
+## Moonlit living room and stationery
+
+The current room replaces the original forest scene. Imagegen adapted the supplied Christmas illustration into `src/scene/parlor.jpg` and `src/scene/parlor-tall.jpg`. The two compositions preserve a decorated tree, the moonlit window, and the orange sofa, with a wooden surface for the present. The window snow and candle glows are drawn in `src/scene/parlor.js`. The black cat is drawn in code with layered fur, a moving head and tail, a small spring-mounted star and colored lights, following the supplied cat reference. The meow recording is credited in README.md.
+
+The first wrapping reference inspired the striped ribbon, flared loops and draped tails built in Three.js. The fourth reference was adapted with Imagegen into `src/stationery.webp`, a transparent, blank sheet of deckled paper with a wax heart, stars and a Christmas tree. Nine-slice CSS sizing keeps the paper decorations proportional as the form expands.

@@ -9,8 +9,10 @@ const sans = await data(
   'node_modules/@fontsource-variable/nunito-sans/files/nunito-sans-latin-wght-normal.woff2',
   'font/woff2',
 )
-const woods = await data('src/scene/forest.jpg', 'image/jpeg')
-const pines = await data('src/scene/pines.jpg', 'image/jpeg')
+const tallRoom = await data('src/scene/parlor-tall.jpg', 'image/jpeg')
+const room = await data('src/scene/parlor.jpg', 'image/jpeg')
+const stationery = await data('src/stationery.webp', 'image/webp')
+const meow = await data('src/scene/meow.ogg', 'audio/ogg')
 const bundle = async (entry, options = {}) => {
   const result = await build({
     entryPoints: [entry],
@@ -45,15 +47,19 @@ const scene =
   (await read('src/scene/index.html'))
     .replaceAll('vendor/caveat.woff2', font)
     .replaceAll('NUNITO_FONT', sans)
-    .replaceAll('forest.jpg', woods)
-    .replaceAll('pines.jpg', pines)
+    .replaceAll('parlor.jpg', room)
+    .replaceAll('parlor-tall.jpg', tallRoom)
+    .replaceAll('meow.ogg', meow)
     .replace('<script type="module" src="main.js"></script>', () => '<script>' + sceneCode + '</script>') +
   sceneLicenses
 const appCode = await bundle('src/App.jsx', {
   jsx: 'automatic',
   define: { 'process.env.NODE_ENV': '"production"', SCENE_HTML: JSON.stringify(scene) },
 })
-const css = (await read('src/styles.css')).replaceAll('CAVEAT_FONT', font).replaceAll('NUNITO_FONT', sans)
+const css = (await read('src/styles.css'))
+  .replaceAll('PAPER_ART', stationery)
+  .replaceAll('CAVEAT_FONT', font)
+  .replaceAll('NUNITO_FONT', sans)
 const app =
   '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#153a62"><meta name="referrer" content="no-referrer"><meta name="description" content="Send a personal gift in a tiny 3D kitchen or a playable claw machine. No sign-in needed."><meta property="og:title" content="Snowpost · A little gift for you"><meta property="og:description" content="Discover a little surprise in your browser."><title>Snowpost · A little gift for you</title><style>' +
   css +

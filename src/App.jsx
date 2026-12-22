@@ -90,46 +90,82 @@ function Logo() {
     </div>
   )
 }
-function Sprig() {
+const wrappings = [
+  { format: 'kitchen', label: 'Winter kitchen', icon: 'M2 11L12 3l10 8M5 9v12h14V9M10 21v-8h4v8M16 6V3h3v6' },
+  {
+    format: 'claw',
+    label: 'Claw machine',
+    icon: 'M4 3h16M12 3v5M9 8h6v4H9zM9 12l-6 5 3 5 3-2M15 12l6 5-3 5-3-2M12 12v5',
+  },
+]
+function Header({ draft, setDraft, frame }) {
+  const [sound, setSound] = useState(false)
+  const [full, setFull] = useState(Boolean(document.fullscreenElement))
+  useEffect(() => {
+    const el = frame.current
+    const update = () =>
+      setSound(el.contentDocument?.getElementById('sound')?.getAttribute('aria-pressed') === 'true')
+    const resize = () => setFull(Boolean(document.fullscreenElement))
+    el.addEventListener('load', update)
+    el.addEventListener('sound-change', update)
+    document.addEventListener('fullscreenchange', resize)
+    update()
+    return () => {
+      el.removeEventListener('load', update)
+      el.removeEventListener('sound-change', update)
+      document.removeEventListener('fullscreenchange', resize)
+    }
+  }, [draft.format])
   return (
-    <svg className="sprig" viewBox="0 0 115 82" aria-hidden="true">
-      {[
-        [84, 43, 189, 1],
-        [84, 43, 229, 0.76],
-        [84, 43, 145, 0.76],
-        [85, 41, 284, 0.57],
-      ].map(([x, y, a, s]) => (
-        <g key={a} transform={'translate(' + x + ' ' + y + ') rotate(' + a + ') scale(' + s + ')'}>
-          <path stroke="#7b633b" strokeWidth="2" fill="none" d="M0 0Q35 -1 78 4" />
-          {[0, 1, 2, 3, 4, 5].map((i) =>
-            [-1, 1].map((d) => (
-              <ellipse
-                key={i * 10 + d}
-                cx={14 + i * 10.4}
-                cy={d * (8 - i * 0.8) + i * 0.55}
-                rx={15 - i * 0.75}
-                ry={3.6 - i * 0.2}
-                fill={['#2d604c', '#538060', '#1d5542'][i % 3]}
-                transform={
-                  'rotate(' + d * 33 + ' ' + (14 + i * 10.4) + ' ' + (d * (8 - i * 0.8) + i * 0.55) + ')'
-                }
+    <header className="masthead">
+      <Logo />
+      <nav className="formats" aria-label="Gift wrapping">
+        {wrappings.map(({ format, label, icon }) => (
+          <button
+            type="button"
+            key={format}
+            aria-pressed={(draft.format || 'kitchen') === format}
+            onClick={() => {
+              if ((draft.format || 'kitchen') !== format) {
+                setDraft({ ...draft, format })
+                window.scrollTo(0, 0)
+              }
+            }}
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path d={icon} />
+            </svg>
+            {label}
+          </button>
+        ))}
+      </nav>
+      <div className="utilities">
+        <button
+          aria-pressed={sound}
+          aria-label={sound ? 'Turn sound off' : 'Turn sound on'}
+          title={sound ? 'Turn sound off' : 'Turn sound on'}
+          onClick={() => frame.current.contentDocument.getElementById('sound')?.click()}
+        >
+          <svg viewBox="0 0 24 24" aria-hidden="true">
+            <path d="M3 9h4l5-4v14l-5-4H3z" />
+            <path d={sound ? 'M16 8Q20 12 16 16M19 5Q26 12 19 19' : 'm16 10 5 5m0-5-5 5'} />
+          </svg>
+        </button>
+        {document.fullscreenEnabled && (
+          <button
+            aria-label={full ? 'Exit full screen' : 'Full screen'}
+            title={full ? 'Exit full screen' : 'Full screen'}
+            onClick={() => (full ? document.exitFullscreen() : document.documentElement.requestFullscreen())}
+          >
+            <svg viewBox="0 0 24 24" aria-hidden="true">
+              <path
+                d={full ? 'M9 3v6H3m12-6v6h6M3 15h6v6m6 0v-6h6' : 'M4 9V4h5m6 0h5v5m0 6v5h-5m-6 0H4v-5'}
               />
-            )),
-          )}
-        </g>
-      ))}
-      {[
-        [72, 35],
-        [85, 33],
-        [78, 47],
-        [91, 46],
-      ].map(([x, y]) => (
-        <g key={x}>
-          <circle cx={x} cy={y} r={7.8} fill="#b62932" />
-          <circle cx={x - 2.6} cy={y - 3} r="2" fill="#ffb293" />
-        </g>
-      ))}
-    </svg>
+            </svg>
+          </button>
+        )}
+      </div>
+    </header>
   )
 }
 // Isolating the 3D document also makes it possible to give a recipient the entire
@@ -181,11 +217,11 @@ const Scene = forwardRef(function Scene({ data, mode, onPreview }, frame) {
     />
   )
 })
-function Editor({ draft, setDraft, onWrap, onPreview }) {
+function Editor({ draft, setDraft, onWrap }) {
   const [error, setError] = useState('')
   const urlField = useRef(null)
   const kind = draft.kind || 'link'
-  const colorLabel = draft.format === 'claw' ? 'Gift box color' : 'Ribbon color'
+  const colorLabel = 'Gift box color'
   const change = (field) => (e) => {
     const value = ['code', 'voucher'].includes(field)
       ? e.target.value.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/gu, '')
@@ -211,27 +247,7 @@ function Editor({ draft, setDraft, onWrap, onPreview }) {
         if (verify()) onWrap()
       }}
     >
-      <Sprig />
       <h1>Make a gift</h1>
-      <div className="formats" role="group" aria-label="Gift format">
-        {['kitchen', 'claw'].map((format) => (
-          <button
-            type="button"
-            key={format}
-            aria-pressed={(draft.format || 'kitchen') === format}
-            onClick={() => setDraft({ ...draft, format })}
-          >
-            <svg viewBox="0 0 24 24" aria-hidden="true">
-              {format === 'claw' ? (
-                <path d="M5 2h14M12 2v5M9 10V7h6v3zM9 10l-5 5 3 6 2-1M15 10l5 5-3 6-2-1M12 10v6" />
-              ) : (
-                <path d="M2 11L12 3l10 8M5 9v12h14V9M10 21v-8h4v8M17 7V3h2v6" />
-              )}
-            </svg>
-            {format === 'claw' ? 'Claw machine' : 'Winter kitchen'}
-          </button>
-        ))}
-      </div>
       <div className="pair">
         <label>
           To
@@ -397,16 +413,6 @@ function Editor({ draft, setDraft, onWrap, onPreview }) {
         <Icon name="edit" />
         Design card
       </button>
-      <button
-        className="mobile-preview text-button"
-        type="button"
-        onClick={() => {
-          if (verify()) onPreview(true)
-        }}
-      >
-        <Icon name="eye" />
-        Preview gift
-      </button>
     </form>
   )
 }
@@ -455,7 +461,6 @@ function Design({ data, draft, setDraft, frame, onBack, onWrap, onLetter, onPrev
         </button>
       </div>
       <section className="paper design-controls">
-        <Sprig />
         <h1>Design card</h1>
         <div className="colors" role="group" aria-label="Knit color">
           <strong>
@@ -565,7 +570,6 @@ function Share({ data, onEdit, onNew, onPreview, onDesign }) {
   }
   return (
     <section className="paper result">
-      <Sprig />
       <h1>All wrapped!</h1>
       <p className="lead">{data.to ? 'Your gift for ' + data.to + ' is ready.' : 'Your gift is ready.'}</p>
       <h2>Share your gift link</h2>
@@ -677,7 +681,6 @@ function App() {
     return (
       <main className="invalid">
         <section className="paper">
-          <Sprig />
           <h1>Missing gift</h1>
           <p>This link looks incomplete. Ask the sender to copy the whole gift link again.</p>
           <a className="primary" href="#create">
@@ -697,10 +700,11 @@ function App() {
       <Scene key={data.format || 'kitchen'} ref={frame} data={data} mode={mode} onPreview={preview} />
       {editing && (
         <>
-          <Logo />
+          <Header {...{ draft, setDraft, frame }} />
           <div className="layout">
             {mode === 'design' ? (
               <Design
+                key={data.format || 'kitchen'}
                 {...{
                   data,
                   draft,
@@ -731,7 +735,7 @@ function App() {
                     onNew={startOver}
                   />
                 ) : (
-                  <Editor {...{ draft, setDraft, onPreview: preview, onWrap: () => setMode('design') }} />
+                  <Editor {...{ draft, setDraft, onWrap: () => setMode('design') }} />
                 )}
               </>
             )}

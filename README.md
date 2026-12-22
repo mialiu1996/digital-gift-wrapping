@@ -4,9 +4,9 @@ Snowpost is a React gift creator with an interactive Three.js recipient experien
 
 ## Make and share a gift
 
-1. Choose **Winter kitchen** or **Claw machine**. Enter names and a message of up to 140 characters.
+1. Use the header to choose **Winter kitchen** or **Claw machine**. Switching wrappings keeps the current draft and knitted card design. Enter names and a message of up to 140 characters.
 2. Choose a **Digital gift**. Add a web link, an existing gift card code with an optional redemption page, a song or playlist link, a video link, or a link to a file. Make sure the recipient has permission to access linked content. Snowpost does not host media. Choose **Personal voucher** to promise something like a skating date, or **Just a note** to send a greeting.
-3. Pick the ribbon or box color. Select **Design card** to mix six knit colors with six embroidered illustrations. The live preview shows the names, message and selected design. **Preview card** plays the envelope animation and shows any gift actions. **Preview full gift** opens the kitchen or game.
+3. Pick a gift box color. The winter kitchen pairs the paper with a coordinating striped bow. Select **Design card** to mix six knit colors with six embroidered illustrations. The live preview shows the names, message and selected design. **Preview card** plays the envelope animation and shows any gift actions. **Preview full gift** opens the kitchen or game.
 4. Choose **Wrap & share**. Return to **Design** or **Edit gift** to make changes before sending.
 
 **Send codes privately.** Anyone with the full link or offline file can read and use the code. Snowpost does not issue, validate, track or revoke codes. Use an existing merchant code, never a password or authentication code. The editor omits the code and its redemption address from saved drafts, so re-enter both after reloading. The recipient can copy the code and open the redemption page. Personal vouchers can be saved as PNG images.
@@ -41,7 +41,7 @@ The cabinet is built in `src/scene/cabinet.js`, the plush models in `src/scene/p
 
 ## Explore the winter kitchen
 
-Click or tap the gift. Open the fridge, touch the leaves or switch the yellow pendant off. Open the curtains, start the tap, pop the toast, flip the egg or boil the kettle. Try the wall, tiles and floor to change their finishes. Parts of one object, such as a pot and its lid, share an action.
+Before unwrapping, tap the black cat to hear a meow and see its reaction. The cat can also be activated by keyboard. The speaker controls background music and game sounds. Click or tap the gift. Open the fridge, touch the leaves or switch the yellow pendant off. Open the curtains, start the tap, pop the toast, flip the egg or boil the kettle. Try the wall, tiles and floor to change their finishes. Parts of one object, such as a pot and its lid, share an action.
 
 Drag to orbit. Zoom with the wheel, pinch or plus and minus controls. When zoomed in, drag to pan or Shift-drag to rotate. Reset the view with 0. The speaker enables an optional music-box tune and interaction sounds.
 
@@ -66,9 +66,11 @@ For a new interaction, create a group with its origin at the hinge or contact po
 
 ## Credits
 
-The folding principle and staged reveal are adapted from [Dksie09/unfold](https://github.com/Dksie09/unfold), especially [fold.ts](https://github.com/Dksie09/unfold/blob/main/lib/fold.ts) and [Book.tsx](https://github.com/Dksie09/unfold/blob/main/components/Book.tsx). The snow responds to the pointer in the spirit of [Melike Turgut’s powdered sugar](https://www.meliketurgut.com/). The miniature kitchen is modeled from the supplied reference. The winter scenery is generated artwork. See ART.md for the artwork notes.
+The folding principle and staged reveal are adapted from [Dksie09/unfold](https://github.com/Dksie09/unfold), especially [fold.ts](https://github.com/Dksie09/unfold/blob/main/lib/fold.ts) and [Book.tsx](https://github.com/Dksie09/unfold/blob/main/components/Book.tsx). The original snow effect, retained in the claw scene, was inspired by [Melike Turgut’s powdered sugar](https://www.meliketurgut.com/). The miniature kitchen is modeled from the supplied reference. The winter scenery is generated artwork. See ART.md for the artwork notes.
 
 Three.js r170 and its RoomEnvironment and RoundedBoxGeometry helpers are included under MIT. Caveat SemiBold and Nunito Sans are included under the SIL Open Font License. The build embeds dependency notices in the generated documents.
+
+The winter scene uses a real recording of Silas, [Meow.ogg by Dan Crosby](https://commons.wikimedia.org/wiki/File:Meow.ogg), included unchanged under [CC BY-SA 3.0](https://creativecommons.org/licenses/by-sa/3.0/). The recording and credits are also embedded in the offline experience. Browsers without Ogg playback use a synthesized sound.
 
 ## Knitted card
 

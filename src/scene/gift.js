@@ -4,14 +4,12 @@ import {
   pi,
   TAU,
   V,
-  clamp,
   ease,
   mat,
   group,
   mesh,
   box,
   ball,
-  cyl,
   ring,
   tube,
   texture,
@@ -20,91 +18,29 @@ import {
   brass,
 } from './model.js'
 
-// Hand-print a seamless repeat in wrapping-paper coordinates.
+// A little tooth in the painted paper catches the light on the lid and side panels.
 function paper() {
   return texture((c, w) => {
-    let rand = seed(34)
-    c.fillStyle = '#ffedcd'
+    const rand = seed(521)
+    c.fillStyle = '#faf8f3'
     c.fillRect(0, 0, w, w)
-    c.lineCap = c.lineJoin = 'round'
-    function line(col, r, ...coords) {
-      c.strokeStyle = col
-      c.lineWidth = r
-      c.beginPath()
-      for (let i = 0; i < coords.length; i += 2) c.lineTo(coords[i], coords[i + 1])
-      c.stroke()
+    for (let i = 0; i < 4600; i++) {
+      c.fillStyle = rand() > 0.5 ? '#ffffff1c' : '#62231309'
+      c.fillRect(rand() * w, rand() * w, 1 + rand() * 2, 5 + rand() * 45)
     }
-    function dot(col, x, y, r) {
-      c.fillStyle = col
-      c.beginPath()
-      c.arc(x, y, r, 0, TAU)
-      c.fill()
+    const pixels = c.getImageData(0, 0, w, w)
+    for (let i = 0; i < pixels.data.length; i += 4) {
+      const offset = (rand() - 0.6) * 22
+      for (let j = 0; j < 3; j++) pixels.data[i + j] += offset
     }
-    function twig() {
-      for (let i = 0; i < 3; i++) {
-        c.save()
-        c.rotate((i - 1) * 0.84)
-        let l = i === 1 ? 52 : 39
-        line('#8d6030', 3, 0, 8, 2, -l)
-        for (let k = 0; k < 6; k++)
-          for (let d of [-1, 1]) {
-            let y = (-l * k) / 7
-            c.fillStyle = k % 2 ? '#386751' : '#54805b'
-            c.beginPath()
-            c.ellipse(6 * d + 1, y - 7, 3.8, 12 - k * 0.67, d * 0.72, 0, TAU)
-            c.fill()
-          }
-        c.restore()
-      }
-      for (let [x, y] of [
-        [-10, 6],
-        [9, 9],
-        [1, -7],
-      ]) {
-        dot('#b52027', x, y, 9)
-        dot('#f3573a', x - 2, y - 2, 4)
-      }
-    }
-    function snow(color, r) {
-      for (let i = 0; i < 6; i++) {
-        line(color, 3, 0, 0, 0, -r)
-        for (let d of [-1, 1]) line(color, 2.7, 0, -r * 0.55, d * r * 0.31, -r * 0.8)
-        c.rotate(pi / 3)
-      }
-      dot(color, 0, 0, 5)
-    }
-    for (let i = 0; i < 8; i++)
-      for (let j = 0; j < 8; j++) {
-        c.save()
-        c.translate(64 + i * 128 + (rand() - 0.5) * 18, 64 + j * 128 + (rand() - 0.5) * 18)
-        c.rotate(rand() * TAU)
-        if ((i + j) % 2 === 0) twig()
-        else if ((i + 2 * j) % 3 === 0) snow('#c4382e', 37)
-        else snow('#bd8d3e', 24 + rand() * 12)
-        c.restore()
-        c.save()
-        c.translate(7 + i * 128, 12 + j * 128)
-        c.rotate(rand())
-        for (let n = 0; n < 4; n++) {
-          line('#c39446', 3.3, 0, 0, 0, 13)
-          c.rotate(pi / 2)
-        }
-        c.restore()
-        for (let l = 0; l < 3; l++)
-          dot('#c5994b', i * 128 + rand() * 128, j * 128 + rand() * 128, 2 + rand() * 2.2)
-      }
-    let im = c.getImageData(0, 0, w, w)
-    for (let i = 0; i < im.data.length; i += 4) {
-      let a = (rand() - 0.5) * 14
-      for (let j = 0; j < 3; j++) im.data[i + j] += a
-    }
-    c.putImageData(im, 0, 0)
-  }, 1024)
+    c.putImageData(pixels, 0, 0)
+  })
 }
+const bands = mat(0xfff1d8, 0.45, 0.04, { side: T.DoubleSide })
 const velvet = new T.MeshPhysicalMaterial({
-  color: 0xb40823,
-  metalness: 0.22,
-  roughness: 0.31,
+  color: 0xc4252b,
+  metalness: 0.08,
+  roughness: 0.44,
   sheen: 0.64,
   sheenRoughness: 0.44,
   sheenColor: 0xf74335,
@@ -118,8 +54,9 @@ function ribbon(p, coords, width, tail = false, satin = velvet, edging = hem) {
     v = [],
     ix = [],
     N = 70,
-    M = 12
-  let edges = [[], []]
+    M = satin === velvet ? 20 : 12
+  let edges = [[], []],
+    cream = []
   for (let i = 0; i <= N; i++) {
     let t = i / N,
       tan = path.getTangent(t),
@@ -127,7 +64,10 @@ function ribbon(p, coords, width, tail = false, satin = velvet, edging = hem) {
     side
       .addScaledVector(tan, -side.dot(tan))
       .normalize()
-      .applyAxisAngle(tan, tail ? 0.25 * Math.sin(t * 7) : 0.47 * Math.sin(t * TAU + 0.6) - 0.2)
+      .applyAxisAngle(
+        tan,
+        tail ? 0.25 * Math.sin(t * 7) : (satin === velvet ? 0.76 : 0.47) * Math.sin(t * TAU + 0.6) - 0.2,
+      )
     let normal = V().crossVectors(side, tan),
       w = width * (0.58 + 0.42 * Math.pow(Math.sin(t * pi), 0.5))
     if (tail) w = width * (0.65 + 0.35 * t)
@@ -141,15 +81,27 @@ function ribbon(p, coords, width, tail = false, satin = velvet, edging = hem) {
       v.push(...q.toArray())
       if (j === 1 || j === M - 1) edges[j === 1 ? 0 : 1].push(q.toArray())
       let a = i * (M + 1) + j
-      if (i * j) ix.push(a - M - 2, a - M - 1, a, a - M - 2, a, a - 1)
+      if (i * j)
+        (satin === velvet && Math.floor((j - 1) / 4) % 2 ? cream : ix).push(
+          a - M - 2,
+          a - M - 1,
+          a,
+          a - M - 2,
+          a,
+          a - 1,
+        )
     }
   }
   let geo = new T.BufferGeometry()
   geo.setAttribute('position', new T.Float32BufferAttribute(v, 3))
-  geo.setIndex(ix)
+  geo.setIndex([...ix, ...cream])
+  if (cream.length) {
+    geo.addGroup(0, ix.length, 0)
+    geo.addGroup(ix.length, cream.length, 1)
+  }
   geo.computeVertexNormals()
-  mesh(p, geo, satin)
-  for (let e of edges) tube(p, edging, e, 0.009, 72)
+  mesh(p, geo, cream.length ? [satin, bands] : satin)
+  if (!cream.length) for (let e of edges) tube(p, edging, e, 0.009, 72)
 }
 function tag(lid, name) {
   let p = group(lid, 1.58, -0.32, 3.26)
@@ -238,24 +190,22 @@ export function makeGift(scene) {
     let rim = group(lid)
     rim.rotation.y = (i * pi) / 2
     box(rim, lidwrap, 0, -0.43, 3.1, 6.34, 0.86, 0.16, 0.069)
-    box(rim, brass, 0, -0.756, 3.186, 6.21, 0.028, 0.012)
-    box(rim, brass, 0, -0.693, 3.186, 6.21, 0.014, 0.012)
     for (let [p, y, z, h] of [
       [flap, 2.3, 0.092, 4.58],
       [rim, -0.418, 3.194, 0.855],
     ]) {
-      box(p, seam, 0, y, z, 0.997, h, 0.055, 0.022)
-      box(p, velvet, 0, y, z + 0.024, 0.965, h, 0.062, 0.03)
-      for (let s of [-1, 1]) box(p, hem, 0.409 * s, y, z + 0.057, 0.017, h, 0.012, 0.005)
+      box(p, seam, 0, y, z, 1.31, h, 0.043, 0.018)
+      box(p, velvet, 0, y, z + 0.024, 1.28, h, 0.06, 0.02)
+      for (let side of [-1, 1]) box(p, bands, 0.256 * side, y, z + 0.056, 0.256, h, 0.009, 0.003)
     }
-    box(rim, velvet, 0, 0.03, 1.58, 0.96, 0.091, 3.21, 0.042)
-    for (let s of [-1, 1]) box(rim, hem, 0.408 * s, 0.077, 1.58, 0.018, 0.009, 3.18)
+    box(rim, velvet, 0, 0.03, 1.58, 1.28, 0.091, 3.21, 0.028)
+    for (let side of [-1, 1]) box(rim, bands, 0.256 * side, 0.078, 1.58, 0.256, 0.01, 3.18)
   }
   box(lid, wrap, 0, -0.08, 0, 6.36, 0.16, 6.36, 0.069)
   box(gift, edge, 0, 0.045, 0, 5.98, 0.09, 5.98, 0.04)
   const bow = makeBow(lid)
   bow.position.y = 0.08
-  bow.rotation.y = 0.43
+  bow.rotation.y = 0.5
   let name = '',
     label = tag(lid, name)
   function personalize(data) {
@@ -272,7 +222,17 @@ export function makeGift(scene) {
       label = tag(lid, name)
     }
     const selected = ribbons[data.ribbon]
-    velvet.color.set(selected.color)
+    const [paperColor, ribbonColor, stripeColor] = [
+      [0xbf101a, 0xb20d17, 0xffefd7],
+      [0x186449, 0x12523d, 0xffecbd],
+      [0x2a559e, 0x193e87, 0xfff2d6],
+      [0xf08ca3, 0xbf1636, 0xffafbf],
+      [0xe8a324, 0xb51421, 0xffb5c5],
+    ][data.ribbon]
+    wrap.color.set(paperColor)
+    lidwrap.color.copy(wrap.color).multiplyScalar(1.09)
+    velvet.color.set(ribbonColor)
+    bands.color.set(stripeColor)
     velvet.sheenColor.set(selected.shine)
     seam.color.copy(velvet.color).multiplyScalar(0.48)
   }
@@ -303,40 +263,67 @@ export function makeBow(parent, satin = velvet, edging = hem) {
   for (let d of [-1, 1]) {
     let half = group(bow)
     half.scale.x = d
-    half.rotation.x = d * 0.075
+    half.rotation.x = satin === velvet ? 0 : d * 0.075
     ribbon(
       half,
       [
         [0, 0.22, 0],
-        [0.79, 1.05, 0.08],
-        [1.82, 1.52, -0.08],
+        [0.88, 1.21, 0.08],
+        [1.88, 1.68, -0.08],
         [2.27, 1.27, -0.06],
         [2.32, 0.68, 0.07],
         [1.81, 0.32, 0.13],
         [0.93, 0.31, 0.16],
         [0, 0.36, 0],
       ],
-      1.15,
+      satin === velvet ? 1.52 : 1.15,
       false,
       satin,
       edging,
     )
     ribbon(
       half,
-      [
-        [0, 0.38, 0.08],
-        [0.68, 0.22, 0.46],
-        [1.34, 0.16, 0.9],
-        [1.71, 0.12, 1.5],
-        [1.92, 0.17, 2.18],
-        [2.36, 0.11, 2.65],
-      ],
-      0.81,
+      satin === velvet
+        ? [
+            [0, 0.38, 0.15],
+            [0.65, 0.27, 0.68],
+            [1.27, 0.2, 1.48],
+            [1.83, 0.24, d < 0 ? 2.16 : 2.52],
+            [2.05, 0.19, d < 0 ? 2.79 : 3.22],
+            [2.12, -0.33, d < 0 ? 2.92 : 3.35],
+            [2.24, -1.34, d < 0 ? 2.84 : 3.31],
+            [2.46, d < 0 ? -2.02 : -2.76, d < 0 ? 2.84 : 3.3],
+            [2.76, d < 0 ? -2.52 : -3.29, d < 0 ? 3.11 : 3.58],
+          ]
+        : [
+            [0, 0.38, 0.08],
+            [0.68, 0.22, 0.46],
+            [1.34, 0.16, 0.9],
+            [1.71, 0.12, 1.5],
+            [1.92, 0.17, 2.18],
+            [2.36, 0.11, 2.65],
+          ],
+      satin === velvet ? 1.1 : 0.81,
       true,
       satin,
       edging,
     )
   }
-  box(bow, satin, 0, 0.46, 0.04, 0.89, 0.87, 1.04, 0.31, 5).rotation.z = 0.14
+  const knot = group(bow, 0, 0.46, 0.04)
+  knot.rotation.z = 0.14
+  if (satin === velvet) {
+    for (let i = -2; i <= 2; i++) {
+      const radius = (x) => 0.51 + 0.05 * x * x
+      const roll = new T.CylinderGeometry(
+        radius((i + 0.5) * 0.4),
+        radius((i - 0.5) * 0.4),
+        0.202,
+        48,
+        1,
+        false,
+      )
+      mesh(knot, roll, i % 2 ? bands : satin, -0.2 * i, 0, 0).rotation.z = pi / 2
+    }
+  } else box(knot, satin, 0, 0, 0, 0.89, 0.87, 1.04, 0.31, 5)
   return bow
 }

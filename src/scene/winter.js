@@ -51,32 +51,33 @@ export function shower(x = w / 2, y = h * 0.46, count = 85) {
 export function snow(dt, time, open) {
   c.clearRect(0, 0, w, h)
   c.fillStyle = '#fffded'
-  for (let f of flakes) {
-    let a = f.x - mouse[0],
-      b = f.y - mouse[1],
-      d = Math.hypot(a, b) || 1
-    if (d < 100 && performance.now() - last < 650) {
-      let v = 950 * dt * (1 - d / 100)
-      f.dx += (a / d) * v
-      f.dy += (b / d) * v
-    }
-    f.dx *= Math.exp(-dt * 5)
-    f.dy *= Math.exp(-dt * 5)
-    f.x = (f.x + dt * (Math.sin(time * 0.7 + f.phase) * 12 - 7 + f.dx) + w + 10) % (w + 10)
-    f.y = (f.y + dt * (f.v + f.dy) + h + 10) % (h + 10)
-    let r = f.r,
-      alpha = f.alpha * (1 - 0.82 * open)
-    c.globalAlpha = alpha
-    c.beginPath()
-    c.arc(f.x - 5, f.y - 5, r, 0, 6.29)
-    c.fill()
-    if (r > 2.8) {
-      c.globalAlpha = 0.16 * alpha
+  if (document.body.classList.contains('machine'))
+    for (let f of flakes) {
+      let a = f.x - mouse[0],
+        b = f.y - mouse[1],
+        d = Math.hypot(a, b) || 1
+      if (d < 100 && performance.now() - last < 650) {
+        let v = 950 * dt * (1 - d / 100)
+        f.dx += (a / d) * v
+        f.dy += (b / d) * v
+      }
+      f.dx *= Math.exp(-dt * 5)
+      f.dy *= Math.exp(-dt * 5)
+      f.x = (f.x + dt * (Math.sin(time * 0.7 + f.phase) * 12 - 7 + f.dx) + w + 10) % (w + 10)
+      f.y = (f.y + dt * (f.v + f.dy) + h + 10) % (h + 10)
+      let r = f.r,
+        alpha = f.alpha * (1 - 0.82 * open)
+      c.globalAlpha = alpha
       c.beginPath()
-      c.arc(f.x - 5, f.y - 5, r * 1.65, 0, 6.29)
+      c.arc(f.x - 5, f.y - 5, r, 0, 6.29)
       c.fill()
+      if (r > 2.8) {
+        c.globalAlpha = 0.16 * alpha
+        c.beginPath()
+        c.arc(f.x - 5, f.y - 5, r * 1.65, 0, 6.29)
+        c.fill()
+      }
     }
-  }
   c.fillStyle = '#ffe193'
   c.shadowColor = '#ffbf4a'
   c.shadowBlur = 10
@@ -149,6 +150,7 @@ sound.onclick = async () => {
     await ctx.suspend()
   }
   sound.setAttribute('aria-pressed', String(on))
+  window.frameElement?.dispatchEvent(new Event('sound-change'))
   sound.title = 'Turn sound ' + (on ? 'off' : 'on')
   sound.setAttribute('aria-label', sound.title)
   document

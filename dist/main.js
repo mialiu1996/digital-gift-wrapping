@@ -1,6 +1,7 @@
 import * as T from 'three'
 import { RoomEnvironment } from './vendor/RoomEnvironment.js'
 import { pi, ease, clamp, shade, group, texture, face } from './model.js'
+import { makeSurprise } from './surprise.js'
 import { makeGift } from './gift.js'
 import { resizeSnow, snow, ping, shower } from './winter.js'
 import { makeRoom } from './room.js'
@@ -84,6 +85,7 @@ let progress = 0,
   pX = 0,
   pY = 0
 let reduced = matchMedia('(prefers-reduced-motion: reduce)').matches
+const surprise = makeSurprise(room, camera, scene.environment, reduced)
 function resize() {
   let w = innerWidth,
     h = innerHeight
@@ -238,6 +240,7 @@ canvas.onwheel = (e) => {
   }
 }
 addEventListener('keydown', (e) => {
+  if (surprise.active()) return
   if (e.key === 'Escape') toggle(false)
   if (e.target.tagName === 'BUTTON' && (e.key === 'Enter' || e.key === ' ')) return
   if (!target && (e.key === 'Enter' || e.key === ' ')) toggle(true)
@@ -303,6 +306,7 @@ function frame(now) {
   rim.intensity = 1.14 - 0.76 * k
   if (progress < 1 || last !== 1 || now < redrawUntil) renderer.shadowMap.needsUpdate = true
   renderer.render(scene, camera)
+  surprise.draw(renderer, dt, time)
   snow(reduced ? 0 : dt, time, k)
   requestAnimationFrame(frame)
 }

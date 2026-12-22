@@ -112,7 +112,7 @@ const velvet = new T.MeshPhysicalMaterial({
 const hem = mat(0xf19b62, 0.36, 0.48),
   seam = mat(0x870519, 0.54, 0.12)
 // Sweep a slightly cupped satin strip. The width vector twists along the spine.
-function ribbon(p, coords, width, tail = false) {
+function ribbon(p, coords, width, tail = false, satin = velvet, edging = hem) {
   let path = new T.CatmullRomCurve3(coords.map((a) => V(...a))),
     v = [],
     ix = [],
@@ -147,8 +147,8 @@ function ribbon(p, coords, width, tail = false) {
   geo.setAttribute('position', new T.Float32BufferAttribute(v, 3))
   geo.setIndex(ix)
   geo.computeVertexNormals()
-  mesh(p, geo, velvet)
-  for (let e of edges) tube(p, hem, e, 0.009, 72)
+  mesh(p, geo, satin)
+  for (let e of edges) tube(p, edging, e, 0.009, 72)
 }
 function tag(lid) {
   let p = group(lid, 1.58, -0.32, 3.26)
@@ -246,41 +246,9 @@ export function makeGift(scene) {
   }
   box(lid, wrap, 0, -0.08, 0, 6.36, 0.16, 6.36, 0.069)
   box(gift, edge, 0, 0.045, 0, 5.98, 0.09, 5.98, 0.04)
-  let bow = group(lid, 0, 0.08, 0)
+  const bow = makeBow(lid)
+  bow.position.y = 0.08
   bow.rotation.y = 0.43
-  for (let d of [-1, 1]) {
-    let half = group(bow)
-    half.scale.x = d
-    half.rotation.x = d * 0.075
-    ribbon(
-      half,
-      [
-        [0, 0.22, 0],
-        [0.79, 1.05, 0.08],
-        [1.82, 1.52, -0.08],
-        [2.27, 1.27, -0.06],
-        [2.32, 0.68, 0.07],
-        [1.81, 0.32, 0.13],
-        [0.93, 0.31, 0.16],
-        [0, 0.36, 0],
-      ],
-      1.15,
-    )
-    ribbon(
-      half,
-      [
-        [0, 0.38, 0.08],
-        [0.68, 0.22, 0.46],
-        [1.34, 0.16, 0.9],
-        [1.71, 0.12, 1.5],
-        [1.92, 0.17, 2.18],
-        [2.36, 0.11, 2.65],
-      ],
-      0.81,
-      true,
-    )
-  }
-  box(bow, velvet, 0, 0.46, 0.04, 0.89, 0.87, 1.04, 0.31, 5).rotation.z = 0.14
   let label = tag(lid)
   function update(t, time, hover) {
     const u = ease(0.03, 0.44, t),
@@ -301,4 +269,48 @@ export function makeGift(scene) {
     gift.scale.y = 1 - 0.98 * ease(0.62, 0.705, t)
   }
   return { gift, update }
+}
+
+export function makeBow(parent, satin = velvet, edging = hem) {
+  let bow = group(parent)
+
+  for (let d of [-1, 1]) {
+    let half = group(bow)
+    half.scale.x = d
+    half.rotation.x = d * 0.075
+    ribbon(
+      half,
+      [
+        [0, 0.22, 0],
+        [0.79, 1.05, 0.08],
+        [1.82, 1.52, -0.08],
+        [2.27, 1.27, -0.06],
+        [2.32, 0.68, 0.07],
+        [1.81, 0.32, 0.13],
+        [0.93, 0.31, 0.16],
+        [0, 0.36, 0],
+      ],
+      1.15,
+      false,
+      satin,
+      edging,
+    )
+    ribbon(
+      half,
+      [
+        [0, 0.38, 0.08],
+        [0.68, 0.22, 0.46],
+        [1.34, 0.16, 0.9],
+        [1.71, 0.12, 1.5],
+        [1.92, 0.17, 2.18],
+        [2.36, 0.11, 2.65],
+      ],
+      0.81,
+      true,
+      satin,
+      edging,
+    )
+  }
+  box(bow, satin, 0, 0.46, 0.04, 0.89, 0.87, 1.04, 0.31, 5).rotation.z = 0.14
+  return bow
 }

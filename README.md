@@ -12,6 +12,12 @@ Drag to orbit. Zoom with the wheel, pinch or plus and minus controls. When zoome
 
 Press Enter to open. In the kitchen, use arrow keys to select objects and Enter to interact. Escape folds everything away. The experience honors the browser's reduced-motion preference.
 
+## The little gift on the bar
+
+Click the red present to open the lid and release gold glitter. The card rises from the projected position of the box and turns to face you. Clicking the card opens [jakobulmestrand.com](https://jakobulmestrand.com/) in a new tab. Use Back to kitchen, tap outside the card or press Escape to return. You can reopen it as often as you like.
+
+Edit the destination and title at the top of `dist/surprise.js`. Three.js renders the card in a second pass so it stays legible at every camera angle. A native link sits over the printed face for keyboard and touch access. The card and room are available offline. Following the link requires a connection.
+
 ## How the fold works
 
 Start at `frame()` in `dist/main.js`. A single progress value runs from 0 to 1 over roughly 2.7 seconds. Reversing it folds everything back up. To study a particular moment, set progress to a constant such as 0.55 in that function.

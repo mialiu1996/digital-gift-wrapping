@@ -253,6 +253,66 @@
           transition: none !important;
         }
       }
+
+      #surprise {
+        width: 100%;
+        height: 100%;
+        max-width: none;
+        max-height: none;
+        background: transparent;
+        border: 0;
+        padding: 0;
+        outline: 0;
+        overflow: hidden;
+        margin: 0;
+        color: inherit;
+        touch-action: none;
+      }
+      #surprise::backdrop {
+        background: transparent;
+      }
+      #gift-link {
+        display: block;
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        transform: translate(-50%, -50%);
+        border-radius: 14px;
+        cursor: pointer;
+      }
+      #gift-link:focus-visible {
+        outline: 3px solid #ffdc7f;
+        outline-offset: 6px;
+      }
+      #put-back {
+        position: absolute;
+        left: 50%;
+        top: 50%;
+        transform: translateX(-50%);
+        padding: 10px 19px;
+        background: #112e43db;
+        color: #fffcf1;
+        border-radius: 28px;
+        display: flex;
+        align-items: center;
+        gap: 8px;
+        font-size: 1rem;
+        border: 1px solid #fff9dd70;
+      }
+      #put-back:hover {
+        background: #0d243c;
+      }
+      #put-back svg {
+        width: 17px;
+        height: 17px;
+      }
+      .reading nav,
+      .reading .inside,
+      .reading #tip,
+      .reading #keys {
+        visibility: hidden;
+        pointer-events: none;
+      }
     </style>
   </head>
   <body>
@@ -299,6 +359,12 @@
     <div class="inside" id="guide">Touch an object · Drag to look around</div>
     <div id="tip" hidden></div>
     <div id="keys" hidden role="status"></div>
+    <dialog id="surprise" aria-label="Gift card">
+      <a id="gift-link" target="_blank" rel="noopener noreferrer"></a>
+      <button id="put-back">
+        <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4l12 12M4 16 16 4" /></svg>Back to kitchen
+      </button>
+    </dialog>
     <script type="module" src="main.js"></script>
   </body>
 </html>

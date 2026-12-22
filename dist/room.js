@@ -848,7 +848,7 @@ export function makeRoom(scene) {
   }
   cup(bar, 0.131, 1.763, -0.526, 0xe56468, 1.02)
   cyl(bar, 0xf28a82, 0.131, 1.732, -0.526, 0.287, 0.046)
-  let plate = group(bar, 0, 1.727, 0.476)
+  let plate = group(bar, -0.02, 1.727, 0.265)
   shade(plate, 0, -0.017, 0, 1.16, 1.16, 0.43)
   cyl(plate, cream, 0, 0.013, 0, 0.401, 0.062, 0.328)
   ring(plate, teal, 0, 0.048, 0, 0.369, 0.013)
@@ -859,7 +859,7 @@ export function makeRoom(scene) {
   box(plate, 0xffdf6c, 0.02, 0.286, 0.018, 0.17, 0.051, 0.157, 0.021).rotation.y = 0.31
   for (let i = 0; i < 4; i++) ball(plate, 0x3c426a, Math.sin(i) * 0.304, 0.105, Math.cos(i) * 0.291, 0.05)
   bob(plate, 'Pancakes', 659)
-  let carton = group(bar, -0.121, 1.711, 1.099)
+  let carton = group(kitchen, -1.213, 1.676, -2.691)
   box(carton, ivory, 0, 0.229, 0, 0.304, 0.458, 0.304, 0.016)
   box(carton, teal, 0, 0.203, 0, 0.31, 0.142, 0.31, 0.011)
   for (let i of [-1, 1]) box(carton, cream, i * 0.076, 0.528, 0, 0.232, 0.021, 0.303).rotation.z = -i * 0.795
@@ -872,6 +872,7 @@ export function makeRoom(scene) {
   bob(bowl, 'Fruit bowl', 988)
   const fern = layer(root, 0.997, 0.012, 2.486, 0.813)
   plant(fern, 0, 0, 0, 1.18, lemon)
+  api.bar = bar
   // Pendant and a string of warm bulbs.
   let lamp = layer(root, 0.667, 0, -0.478, 0.722)
   tube(

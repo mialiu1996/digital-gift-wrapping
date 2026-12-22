@@ -13,7 +13,9 @@ Enter names, a note of up to 140 characters and an optional web address. The ini
 
 ## Hosting
 
-The production Vercel project is `snowpost-winter-gifts`. Publish only the contents of `dist/` there after building. The private ChatGPT Site has its own deployment. Keep the public address stable so old gifts continue working. If moving hosts, update `base` in `src/App.jsx` and rebuild both editors.
+Every push to `main` on [GitHub](https://github.com/mialiu1996/digital-gift-wrapping) triggers a production deployment for [Snowpost](https://snowpost-winter-gifts.vercel.app/). Vercel runs `npm run build` and serves only `dist/`, as configured in `vercel.json`. Check [Vercel deployments](https://vercel.com/mewomewoliu-3450s-projects/snowpost-winter-gifts/deployments) for build logs and the deployed commit.
+
+The private ChatGPT Site has its own deployment. Keep the public address stable so old gifts continue working. If moving hosts, update `base` in `src/App.jsx` and rebuild both editors.
 
 ## Run or modify the app
 

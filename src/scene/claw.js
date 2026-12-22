@@ -326,6 +326,9 @@ export function playClaw({ renderer, scene, camera, canvas, initial }) {
     canvas.focus({ preventScroll: true })
   }
   window.winterScene = {
+    letter() {
+      surprise.show(true)
+    },
     configure(gift, mode, x) {
       const was = editing
       editing = mode === 'edit'

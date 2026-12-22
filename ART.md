@@ -15,3 +15,7 @@ Create a tall 9:19.5 portrait version of this winter forest background for a pho
 ## src/scene/knit.jpg
 
 Generated with the built-in Imagegen tool from a description of the user's knitted greeting card reference. An overhead macro of a full-bleed crimson stockinette knit with ribbed hems, a raised evergreen yarn tree, small ivory French knots and snowflakes, and a gold star. Leave plain knitting above and below for custom lettering. The names, message and URL are rendered separately at runtime.
+
+## src/scene/patches.webp
+
+A transparent sheet of six wool appliqués created with Imagegen for Snowpost. The first row contains a decorated fir, a pink wishing star with two gold stars, and Santa holding a parcel. The second row contains a red heart, a snowman in a wool hat and scarf, and a blue present with a gold bow. Each patch occupies a 512 × 512 cell. The card renderer isolates the patch, adds a soft contact shadow and layers it over a dyed strip from knit.jpg.

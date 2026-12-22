@@ -37,7 +37,10 @@ const appLicenses = await licenses([
   'node_modules/scheduler/LICENSE',
 ])
 const knit = await data('src/scene/knit.jpg', 'image/jpeg')
-const sceneCode = await bundle('src/scene/main.js', { define: { KNIT_IMAGE: JSON.stringify(knit) } })
+const patches = await data('src/scene/patches.webp', 'image/webp')
+const sceneCode = await bundle('src/scene/main.js', {
+  define: { KNIT_IMAGE: JSON.stringify(knit), PATCHES: JSON.stringify(patches) },
+})
 const scene =
   (await read('src/scene/index.html'))
     .replaceAll('vendor/caveat.woff2', font)

@@ -4,7 +4,12 @@ Snowpost is a React gift creator with an interactive Three.js recipient experien
 
 ## Make and share a gift
 
-Choose **Winter kitchen** or **Claw machine**. Enter names, a note of up to 140 characters and an optional web address. The initial address is [Jakob Ulmestrand’s site](https://jakobulmestrand.com/). Change it, clear it, or start a new gift for a blank form. The preview updates as you edit. Try the experience, then select **Wrap & share**.
+1. Choose **Winter kitchen** or **Claw machine**. Enter names and a message of up to 140 characters.
+2. Choose a **Digital gift**. Add a web link, an existing gift card code with an optional redemption page, a song or playlist link, a video link, or a link to a file. Make sure the recipient has permission to access linked content. Snowpost does not host media. Choose **Personal voucher** to promise something like a skating date, or **Just a note** to send a greeting.
+3. Pick the ribbon or box color. Select **Design card** to mix six knit colors with six embroidered illustrations. The live preview shows the names, message and selected design. **Preview card** plays the envelope animation and shows any gift actions. **Preview full gift** opens the kitchen or game.
+4. Choose **Wrap & share**. Return to **Design** or **Edit gift** to make changes before sending.
+
+**Send codes privately.** Anyone with the full link or offline file can read and use the code. Snowpost does not issue, validate, track or revoke codes. Use an existing merchant code, never a password or authentication code. The editor omits the code and its redemption address from saved drafts, so re-enter both after reloading. The recipient can copy the code and open the redemption page. Personal vouchers can be saved as PNG images.
 
 - **Copy link** copies a public URL. **Share link** opens the system share sheet on supported devices. Anyone with the full link can read the message. The URL fragment contains the gift data and is decoded in the recipient’s browser. It is not encrypted. There is no public directory of gifts.
 - The private editor and downloaded editor generate the same public links. For an older private link, replace the part before `#gift=` with `https://snowpost-winter-gifts.vercel.app/` and keep the rest intact.
@@ -32,7 +37,7 @@ Aim by tapping a prize, dragging the joystick, pressing the arrow keys or using 
 
 Collect any of eight plush toys or go straight for the wrapped gift in the front row. The claw carries it to the prize chute and the personalized card opens with glitter. Dismiss the card to read it again or play another round. **Play again** restocks all the prizes.
 
-The cabinet is built in `src/scene/cabinet.js`, the plush models in `src/scene/plush.js`, and the game and input logic in `src/scene/claw.js`. Links use the original version 1 for kitchens and version 2 for claw machines. Both formats work as standalone HTML gifts.
+The cabinet is built in `src/scene/cabinet.js`, the plush models in `src/scene/plush.js`, and the game and input logic in `src/scene/claw.js`. Original kitchen and claw links (versions 1 and 2) remain supported. Version 3 adds the scene, yarn, illustration, gift type and optional code or voucher. Both scenes also work as standalone HTML gifts.
 
 ## Explore the winter kitchen
 
@@ -44,7 +49,7 @@ Press Enter to open. In the kitchen, use arrow keys to select objects and Enter 
 
 ## The little gift on the bar
 
-Click the red present to open the lid and release gold glitter. The card rises from the projected position of the box and turns to face you. If the sender added a link, clicking the card opens it in a new tab. Use Back to kitchen, tap outside the card or press Escape to return. You can reopen it as often as you like.
+Click the red present to open the lid and release gold glitter. A red envelope with a heart seal rises from the box. Its flap opens, the knitted card slides out, and the envelope drops away as the card turns toward you. The claw machine uses the same reveal from its prize chute. See `src/scene/letter.js` for the hinged paper and flight timing. Reduced motion skips the flight. If the sender added a link, clicking the card opens it in a new tab. Use Back to kitchen, tap outside the card or press Escape to return. You can reopen it as often as you like.
 
 Three.js renders the card in a second pass so it stays legible at every camera angle. A native link sits over the printed face for keyboard and touch access. The card and room are available offline. Following the link requires a connection.
 
@@ -61,10 +66,10 @@ For a new interaction, create a group with its origin at the hinge or contact po
 
 ## Credits
 
-The folding principle and staged reveal are adapted from [Dksie09/unfold](https://github.com/Dksie09/unfold), especially [fold.ts](https://github.com/Dksie09/unfold/blob/main/lib/fold.ts) and [Book.tsx](https://github.com/Dksie09/unfold/blob/main/components/Book.tsx). The snow responds to the pointer in the spirit of [Melike Turgut’s powdered sugar](https://www.meliketurgut.com/). The miniature kitchen is modeled from the supplied reference. The winter scenery is generated artwork. See ART.md for the two prompts.
+The folding principle and staged reveal are adapted from [Dksie09/unfold](https://github.com/Dksie09/unfold), especially [fold.ts](https://github.com/Dksie09/unfold/blob/main/lib/fold.ts) and [Book.tsx](https://github.com/Dksie09/unfold/blob/main/components/Book.tsx). The snow responds to the pointer in the spirit of [Melike Turgut’s powdered sugar](https://www.meliketurgut.com/). The miniature kitchen is modeled from the supplied reference. The winter scenery is generated artwork. See ART.md for the artwork notes.
 
 Three.js r170 and its RoomEnvironment and RoundedBoxGeometry helpers are included under MIT. Caveat SemiBold and Nunito Sans are included under the SIL Open Font License. The build embeds dependency notices in the generated documents.
 
 ## Knitted card
 
-Both scenes use the same knitted card. The fabric and embroidered tree are embedded in the build. The lettering in `src/scene/knit.js` is generated from each gift in the browser. The stitch shading follows the glyph contours, including names with accents and non-Latin text. The surface doubles as a bump map on the 3D card. The layout switches to a side-by-side design on short landscape screens. Existing gift links use this design automatically. Previously downloaded files retain their original artwork.
+Both scenes use the same knitted card. The stockinette fabric and six embroidered patches are embedded in the build. The editor and 3D scene share the same canvas renderer, which dyes the cloth, places a patch and shades each line of lettering. The lettering in `src/scene/knit.js` is generated from each gift in the browser. The stitch shading follows the glyph contours, including names with accents and non-Latin text. The surface doubles as a bump map on the 3D card. The layout switches to a side-by-side design on short landscape screens. Existing gift links use this design automatically. Previously downloaded files retain their original artwork.

@@ -306,6 +306,8 @@
         width: 17px;
         height: 17px;
       }
+      .reading #dedication,
+      .reading #open,
       .reading nav,
       .reading .inside,
       .reading #tip,
@@ -368,6 +370,20 @@
       #aim-status{font-size:.87rem;margin-bottom:4px}
       .pad button{height:36px}
     }
+    .designing #stage,.designing #snow{visibility:hidden}
+    #prize-actions{position:absolute;left:50%;transform:translateX(-50%);width:min(94%,560px);display:flex;align-items:center;justify-content:center;flex-wrap:wrap;gap:9px;font:750 1rem Nunito,sans-serif}
+    #prize-actions #put-back{position:static;transform:none;margin:0;font:inherit;padding:10px 14px}
+    #redeem-row{display:flex;width:min(100%,410px);align-items:center;padding:5px;border-radius:12px;background:#fff9ec;gap:5px;flex-basis:100%}
+    #redeem-value{font:700 1rem monospace;color:#173c36;flex:1;min-width:0;background:none;border:none;padding:6px;user-select:text;-webkit-user-select:text}
+    #copy-code,#destination,#save-voucher{background:#ffefd6;color:#153f35;padding:10px 15px;border-radius:28px;max-width:100%;overflow-wrap:anywhere;line-height:1.35;text-decoration:none}
+    #copy-code{background:#18473b;color:#fff4db;border-radius:9px}
+    #destination:hover,#save-voucher:hover{background:#fffaf0;text-decoration:underline}
+    #prize-actions [hidden]{display:none}
+    @media(max-height:500px){
+     #prize-actions{width:98%;font-size:.875rem;gap:5px}
+     #prize-actions #put-back,#destination,#save-voucher,#copy-code{padding:7px 10px}
+     #redeem-row{flex-basis:36%}
+    }
     </style>
   </head>
   <body>
@@ -427,11 +443,18 @@
         <button id="drop"><svg viewBox="0 0 24 24"><path d="M5 2h14M12 2v5M9 10V7h6v3zM9 10l-5 5 3 6 2-1M15 10l5 5-3 6-2-1M12 10v6"/></svg><span id="drop-label">Grab</span></button>
       </div>
     </div>
-    <dialog id="surprise"  aria-label="Gift card">
+    <dialog id="surprise" aria-label="Gift card">
       <a id="gift-link" target="_blank" rel="noopener noreferrer"></a>
+      <div id="prize-actions">
+      <div id="redeem-row" hidden>
+      <input id="redeem-value" aria-label="Redeem code" readonly />
+      <button id="copy-code">Copy code</button></div>
+      <a id="destination" target="_blank" rel="noopener noreferrer" hidden></a>
+      <a id="save-voucher" download="Snowpost-voucher.png" hidden>Save voucher</a>
       <button id="put-back">
         <svg viewBox="0 0 20 20" aria-hidden="true"><path d="M4 4l12 12M4 16 16 4" /></svg>Back to kitchen
       </button>
+      </div>
     </dialog>
     <script type="module" src="main.js"></script>
   </body>

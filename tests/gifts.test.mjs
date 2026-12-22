@@ -7,6 +7,9 @@ import {
   decodeGift,
   giftPage,
   ribbons,
+  yarns,
+  motifs,
+  giftError,
   empty,
   original,
 } from '../src/gifts.js'
@@ -96,4 +99,87 @@ test('Legacy kitchen links still open and keep their original URL', () => {
   const old = btoa(JSON.stringify([1, 'A', 'B', 'Hi', '', 0])).replace(/=+$/, '')
   assert.deepEqual(decodeGift(old), { ...empty, to: 'A', from: 'B', message: 'Hi' })
   assert.equal(encodeGift({ ...decodeGift(old), format: 'kitchen' }), old)
+})
+test('Every yarn and patch combination survives both scenes and offline export', () => {
+  for (const format of ['kitchen', 'claw'])
+    for (const yarn of yarns.keys())
+      for (const motif of motifs.keys()) {
+        const draft = { ...original, format, yarn, motif, from: 'Mika' }
+        const sent = encodeGift(draft)
+        const received = decodeGift(sent)
+        assert.equal(received.format || 'kitchen', format)
+        assert.equal(received.yarn || 0, yarn)
+        assert.equal(received.motif || 0, motif)
+        assert.equal(received.url, original.url)
+        assert.equal(giftPage('<meta content="GIFT_DATA">', draft), '<meta content="' + sent + '">')
+      }
+})
+test('Personalized gifts carry only details for the selected type', () => {
+  const draft = {
+    ...original,
+    code: '  Mock-A 21-ß  ',
+    voucher: 'one café date ☕',
+    yarn: 3,
+    motif: 2,
+    format: 'claw',
+  }
+  for (const kind of ['note', 'music', 'file', 'video', 'voucher', 'code', 'link']) {
+    const sent = encodeGift({ ...draft, kind })
+    const data = decodeGift(sent)
+    assert.equal(data.kind || 'link', kind)
+    assert.equal(data.code, kind === 'code' ? 'Mock-A 21-ß' : undefined)
+    assert.equal(data.voucher, kind === 'voucher' ? draft.voucher : undefined)
+    assert.equal(data.url, ['voucher', 'note'].includes(kind) ? '' : original.url)
+    assert.equal(data.yarn, 3)
+    assert.equal(data.motif, 2)
+    assert.equal(data.format, 'claw')
+    assert.equal(encodeGift(data), sent)
+  }
+  assert.equal(decodeGift(encodeGift({ ...empty, kind: 'code', code: '000-X' })).code, '000-X')
+})
+test('An incomplete code, voucher or media link cannot be shared', () => {
+  for (const kind of ['music', 'file', 'video', 'code', 'voucher']) {
+    const data = { ...empty, kind, code: '   ', voucher: ' ' }
+    assert.ok(giftError(data))
+    assert.throws(() => encodeGift(data))
+  }
+  for (const extra of [
+    { kind: 'code', code: 'X'.repeat(81) },
+    { kind: 'voucher', voucher: 'Y'.repeat(91) },
+    { kind: 'code', code: 'x\u202ey' },
+    { kind: 'code', code: 'Q', url: 'javascript:alert(1)' },
+  ])
+    assert.throws(() => encodeGift({ ...empty, ...extra }))
+})
+test('Malformed version 3 payloads are rejected before rendering', () => {
+  const raw = [3, '', '', '', '', 0, 1, 1, 2, 'code', 'DEMO']
+  for (const [index, value] of [
+    [6, 3],
+    [7, yarns.length],
+    [7, -1],
+    [8, motifs.length],
+    [8, 0.5],
+    [9, 'constructor'],
+    [9, '__proto__'],
+    [9, null],
+    [10, ''],
+    [10, 12],
+    [4, 'data:text/html,bad'],
+  ]) {
+    const gift = raw.slice()
+    gift[index] = value
+    assert.throws(() => decodeGift(Buffer.from(JSON.stringify(gift)).toString('base64url')))
+  }
+})
+test('Previously shared claw-machine links keep the default design and prize', () => {
+  const legacy = Buffer.from(JSON.stringify([2, 'Mika', 'Noa', 'Hi', original.url, 3])).toString('base64url')
+  assert.deepEqual(decodeGift(legacy), {
+    ...original,
+    format: 'claw',
+    to: 'Mika',
+    from: 'Noa',
+    message: 'Hi',
+    ribbon: 3,
+  })
+  assert.equal(encodeGift(decodeGift(legacy)), legacy)
 })

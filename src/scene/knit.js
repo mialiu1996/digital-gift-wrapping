@@ -1,9 +1,94 @@
 import * as T from 'three'
 import { seed, clamp } from './model.js'
+import { yarns, gifts } from '../gifts.js'
 
 const textile = new Image()
 textile.src = KNIT_IMAGE
-export const yarnReady = Promise.all([textile.decode(), document.fonts.load('900 64px Nunito')])
+const sheet = new Image()
+sheet.src = PATCHES
+export const yarnReady = Promise.all([
+  textile.decode(),
+  sheet.decode(),
+  document.fonts.load('900 64px Nunito'),
+])
+const patches = []
+function patch(i) {
+  if (patches[i]) return patches[i]
+  const c = surface(512, 512)
+  c.drawImage(sheet, (i % 3) * 512, Math.floor(i / 3) * 512, 512, 512, 0, 0, 512, 512)
+  const pixels = c.getImageData(0, 0, 512, 512),
+    a = pixels.data
+  // Remove the pale matte between the wool fibers and the transparent background.
+  for (let j = 3; j < a.length; j += 4) a[j] = 255 * clamp((a[j] - 221) / 22)
+  c.putImageData(pixels, 0, 0)
+  return (patches[i] = c.canvas)
+}
+// Repeat the unadorned stockinette along the selvage and dye its luminance.
+// The yarn and the appliqué are independent, including in the exported file.
+let lastFabric
+function fabric(tone) {
+  if (lastFabric?.tone === tone) return lastFabric.canvas
+  const c = surface(1200, 1500)
+  for (let i = 0; i < 6; i++) {
+    c.save()
+    c.translate(200 * (i + (i % 2)), 0)
+    if (i % 2) c.scale(-1, 1)
+    c.drawImage(textile, 0, 0, 189, textile.height, 0, 0, 201, 1500)
+    c.restore()
+  }
+  if (tone) {
+    const rgb = yarns[tone].color
+      .slice(1)
+      .match(/../g)
+      .map((s) => parseInt(s, 16))
+    const pixels = c.getImageData(0, 0, 1200, 1500),
+      a = pixels.data
+    for (let j = 0; j < a.length; j += 4) {
+      const grain = (a[j] * 0.83 + a[j + 1] * 0.17 - 119) / 123
+      for (let k = 0; k < 3; k++)
+        a[j + k] = rgb[k] + grain * (tone > 3 ? 83 : Math.min(126, rgb[k] * 0.8 + 32))
+    }
+    c.putImageData(pixels, 0, 0)
+  }
+  lastFabric = { tone, canvas: c.canvas }
+  return c.canvas
+}
+function backdrop(c, gift, w, h, wide) {
+  const tone = gift.yarn || 0
+  const cloth = fabric(tone)
+  c.drawImage(cloth, 0, 0, wide ? 880 : w, h)
+  if (wide) c.drawImage(cloth, 880, 0, w - 880, h)
+  const size = wide ? 534 : 550,
+    x = wide ? 393 : 600,
+    y = wide ? 550 : 684
+  c.save()
+  c.shadowColor = '#21051cb0'
+  c.shadowBlur = 15
+  c.shadowOffsetY = 12
+  c.drawImage(patch(gift.motif || 0), x - size / 2, y - size / 2, size, size)
+  c.fillStyle = 'rgb(' + yarns[tone].thread.join(',') + ')'
+  c.shadowBlur = 3
+  c.shadowOffsetY = 3
+  for (const [u, v, r] of [
+    [-318, -105, 13],
+    [320, 109, 16],
+    [276, -195, 8],
+    [-274, 176, 7],
+    [337, -28, 6],
+    [-345, 47, 5],
+  ]) {
+    c.save()
+    c.translate(x + u, y + v)
+    for (let n = 0; n < 3; n++) {
+      c.rotate(Math.PI / 3)
+      c.beginPath()
+      c.ellipse(0, 0, r * 0.26, r, 0, 0, 2 * Math.PI)
+      c.fill()
+    }
+    c.restore()
+  }
+  c.restore()
+}
 
 function surface(w, h) {
   const canvas = document.createElement('canvas')
@@ -44,7 +129,15 @@ function lettering(c, gift, wide) {
   const { to, from, message, url } = gift
   const title = to ? 'For ' + to : 'A gift for you'
   const sender = from ? 'From ' + from : ''
-  const host = url ? new URL(url).hostname : ''
+  const label = gift.kind ? gifts[gift.kind][1] : ''
+  const host =
+    gift.kind === 'voucher'
+      ? 'Good for ' + gift.voucher
+      : gift.kind === 'code'
+        ? 'Gift code enclosed'
+        : url
+          ? (label ? label + ' · ' : '') + new URL(url).hostname
+          : ''
   const x = wide ? 1300 : 600,
     limit = wide ? 1040 : 1050
   c.fillStyle = c.strokeStyle = '#fff'
@@ -82,20 +175,29 @@ function lettering(c, gift, wide) {
   if (sender) block(sender, wide ? 343 : 345, 110, 62)
   const areaTop = wide ? 401 : 967,
     areaBottom = wide ? 978 : 1360
+  const footer = gift.kind === 'voucher' ? 182 : 106
   if (message)
     block(
       message,
-      (areaTop + areaBottom - (host ? 106 : 0)) / 2,
-      areaBottom - areaTop - (host ? 106 : 0),
+      (areaTop + areaBottom - (host ? footer : 0)) / 2,
+      areaBottom - areaTop - (host ? footer : 0),
       wide ? 67 : 72,
     )
-  if (host) block(host, message ? areaBottom - 43 : (areaTop + areaBottom) / 2, 105, 63, false, true)
+  if (host)
+    block(
+      host,
+      message ? areaBottom - footer / 2 + 6 : (areaTop + areaBottom) / 2,
+      message ? footer - 2 : areaBottom - areaTop,
+      63,
+      false,
+      !!url && gift.kind !== 'code',
+    )
   if (!message && !host) block('♥', (areaTop + areaBottom) / 2, 147, 114)
 }
 
 // A two-pass distance field models a padded satin stitch inside each glyph.
 // The rounded rim follows the outline, even for custom names and non-Latin text.
-function embroider(mask) {
+function embroider(mask, thread) {
   const { width: w, height: h } = mask.canvas
   const image = mask.getImageData(0, 0, w, h),
     a = image.data
@@ -122,37 +224,25 @@ function embroider(mask) {
       for (let channel = 0; channel < 3; channel++) a[j + channel] *= l
       continue
     }
-    a[j] = 255 * l
-    a[j + 1] = 237 * l
-    a[j + 2] = 196 * l
+    a[j] = thread[0] * l
+    a[j + 1] = thread[1] * l
+    a[j + 2] = thread[2] * l
     if (d[i] < 1.5) a[j + 3] *= 0.68 + random() * 0.32
   }
   mask.putImageData(image, 0, 0)
 }
-export function knitCard(gift, wide) {
+function paintCard(gift, wide = false) {
   const w = wide ? 1920 : 1200,
     h = wide ? 1100 : 1500
   const c = surface(w, h)
   c.beginPath()
   c.roundRect(0, 0, w, h, 39)
   c.clip()
-  if (!wide) c.drawImage(textile, 0, 0, w, h)
-  else {
-    // Continue the knit across landscape cards with a reflected repeat of the
-    // plain outer stitches, leaving the full tree on the left panel.
-    c.drawImage(textile, 0, 0, 880, 1100)
-    for (let i = 0; i < 5; i++) {
-      c.save()
-      c.translate(880 + i * 208 + (i % 2 ? 0 : 208), 0)
-      if (i % 2 === 0) c.scale(-1, 1)
-      c.drawImage(textile, 0, 0, 256, textile.height, 0, 0, 208, 1100)
-      c.restore()
-    }
-  }
+  backdrop(c, gift, w, h, wide)
   const mask = surface(w, h)
   lettering(mask, gift, wide)
-  embroider(mask)
-  c.shadowColor = '#250008dc'
+  embroider(mask, yarns[gift.yarn || 0].thread)
+  c.shadowColor = gift.yarn > 3 ? '#29071961' : '#250008dc'
   c.shadowBlur = 6
   c.shadowOffsetX = 2
   c.shadowOffsetY = 6
@@ -160,7 +250,11 @@ export function knitCard(gift, wide) {
   c.shadowBlur = 2
   c.shadowOffsetY = 2
   c.drawImage(mask.canvas, 0, 0)
-  const map = new T.CanvasTexture(c.canvas)
+  return c.canvas
+}
+window.cardArt = { ready: yarnReady, paintCard, patch }
+export function knitCard(gift, wide) {
+  const map = new T.CanvasTexture(paintCard(gift, wide))
   map.colorSpace = T.SRGBColorSpace
   map.anisotropy = 8
   return map

@@ -137,6 +137,9 @@ async function start() {
   }
   apply(initial)
   window.winterScene = {
+    letter() {
+      surprise.show(true)
+    },
     configure(data, mode, x) {
       editing = mode === 'edit'
       preview = mode === 'preview'
@@ -376,7 +379,7 @@ async function start() {
     if (progress < 1 || last !== 1 || now < redrawUntil) renderer.shadowMap.needsUpdate = true
     renderer.render(scene, camera)
     surprise.draw(renderer, dt, time)
-    snow(reduced ? 0 : dt, time, k)
+    snow(reduced ? 0 : dt, time, surprise.active() ? 1 : k)
     requestAnimationFrame(frame)
   }
   requestAnimationFrame(frame)
@@ -395,6 +398,12 @@ start().catch((e) => {
   const from = document.createElement('p')
   from.textContent = initial.from ? 'From ' + initial.from : ''
   fallback.append(title, msg, from)
+  if (initial.code || initial.voucher) {
+    const detail = document.createElement('div')
+    detail.textContent = initial.code ? 'Redeem code · ' + initial.code : 'Good for ' + initial.voucher
+    detail.style.userSelect = 'text'
+    fallback.append(detail)
+  }
   if (initial.url) {
     const a = document.createElement('a')
     a.href = initial.url

@@ -3,6 +3,8 @@ import { pi, V, ease, clamp, group, mat, box, shade, face } from './model.js'
 import { makeBow } from './gift.js'
 import { shower, ping } from './winter.js'
 
+import { makeLetter } from './letter.js'
+import { yarns, gifts } from '../gifts.js'
 import { knitCard } from './knit.js'
 
 // A hollow box and a separate, pivoting lid. Keep the bow in the same family
@@ -60,7 +62,7 @@ function makeCard(scene) {
   box(page, wool, 0, 0, -0.076, 6, 7.5, 0.205, 0.102, 5)
   const fabric = mat(0xffffff, 0.965, 0, { alphaTest: 0.45, bumpScale: 0.031 })
   const print = face(page, fabric, 0, 0, 0.03, 6, 7.5)
-  return { card, print, page }
+  return { card, print, page, wool }
 }
 
 export function makeSurprise(room, camera, environment, reduced, initial) {
@@ -68,10 +70,39 @@ export function makeSurprise(room, camera, environment, reduced, initial) {
   const dialog = document.querySelector('#surprise'),
     link = document.querySelector('#gift-link'),
     back = document.querySelector('#put-back')
-  let details = initial,
+  const actions = document.querySelector('#prize-actions'),
+    codeRow = document.querySelector('#redeem-row'),
+    code = document.querySelector('#redeem-value'),
+    copy = document.querySelector('#copy-code'),
+    destination = document.querySelector('#destination'),
+    save = document.querySelector('#save-voucher')
+  let direct = false
+  copy.onclick = async () => {
+    try {
+      await navigator.clipboard.writeText(code.value)
+      copy.textContent = 'Copied!'
+    } catch {
+      code.focus()
+      code.select()
+      copy.textContent = 'Select & copy'
+    }
+  }
+  // Use a real download link so the image can also be saved from a context menu.
+  function setVoucher(canvas) {
+    if (save.href) URL.revokeObjectURL(save.href)
+    save.removeAttribute('href')
+    if (!canvas) return
+    canvas.toBlob((blob) => {
+      if (!blob || print.material.map?.image !== canvas) return
+      save.href = URL.createObjectURL(blob)
+    }, 'image/png')
+  }
+  let details = null,
     rendered = null,
     landscape = false
   function personalize(data) {
+    // A resize can reconfigure the camera without changing the card or its download.
+    if (details && JSON.stringify(details) === JSON.stringify(data)) return
     details = data
     const text = [
       data.to ? 'For ' + data.to : 'A gift for you',
@@ -80,7 +111,15 @@ export function makeSurprise(room, camera, environment, reduced, initial) {
     ]
       .filter(Boolean)
       .join('. ')
-    dialog.setAttribute('aria-label', text)
+    dialog.setAttribute('aria-label', [text, data.voucher].filter(Boolean).join('. '))
+    codeRow.hidden = !data.code
+    code.value = data.code || ''
+    save.hidden = data.kind !== 'voucher'
+    destination.hidden = !(data.url && data.kind)
+    if (data.url && data.kind) {
+      destination.href = data.url
+      destination.textContent = gifts[data.kind][1] + ' · ' + new URL(data.url).hostname
+    } else destination.removeAttribute('href')
     if (data.url) {
       link.href = data.url
       link.setAttribute('aria-label', 'Open ' + new URL(data.url).hostname + ' in a new tab')
@@ -96,7 +135,8 @@ export function makeSurprise(room, camera, environment, reduced, initial) {
   const key = new T.DirectionalLight(0xfff8ec, 1.58)
   key.position.set(-3, 6, 8)
   foreground.add(key, new T.HemisphereLight(0xfffbf4, 0xffddbf, 0.68))
-  const { card, print, page } = makeCard(foreground)
+  const { card, print, page, wool } = makeCard(foreground)
+  const animate = makeLetter(foreground)
   const lens = new T.OrthographicCamera(-1, 1, 1, -1, 0.1, 3000)
   lens.position.z = 1300
   const veil = face(
@@ -116,13 +156,22 @@ export function makeSurprise(room, camera, environment, reduced, initial) {
     tiltX = 0,
     tiltY = 0,
     lastWidth = 0,
-    lastHeight = 0
+    lastHeight = 0,
+    lastActionsHeight = 0
   function location() {
+    if (direct) {
+      at.set(0, -innerHeight * 0.28, 0)
+      return
+    }
     origin.getWorldPosition(at).project(camera)
     at.set((at.x * innerWidth) / 2, (at.y * innerHeight) / 2, 0)
   }
-  function show() {
+  function show(preview = false) {
     if (dialog.open) return
+    direct = preview === true
+    copy.textContent = 'Copy code'
+    back.lastChild.textContent = direct ? 'Back to design' : room.present ? 'Back to game' : 'Back to kitchen'
+    actions.style.visibility = link.style.visibility = 'hidden'
     phase = 0
     closing = burst = false
     tiltX = tiltY = 0
@@ -164,19 +213,24 @@ export function makeSurprise(room, camera, environment, reduced, initial) {
     const wide = h < 515 && w > h * 1.28
     const ratio = wide ? 1100 / 1920 : 1.25
     if (rendered !== details || wide !== landscape) {
+      wool.color.set(yarns[details.yarn || 0].color)
       landscape = wide
       print.material.map?.dispose()
       const surface = knitCard(details, wide)
       print.material.map = surface
+      setVoucher(details.kind === 'voucher' ? surface.image : null)
       print.material.bumpMap = surface
       print.material.needsUpdate = true
       page.scale.y = ratio / 1.25
       rendered = details
       lastWidth = 0
     }
-    const width = Math.min(wide ? 720 : 528, w * 0.893, Math.max(108, h - 116) / (ratio + 0.013))
-    const offset = Math.min(24, h * 0.055)
-    if (w !== lastWidth || h !== lastHeight) {
+    const actionsHeight = actions.offsetHeight
+    const reserve = actionsHeight + 44
+    const width = Math.min(wide ? 720 : 528, w * 0.893, Math.max(105, h - reserve) / (ratio + 0.013))
+    const offset = actionsHeight / 2 + 6
+    if (w !== lastWidth || h !== lastHeight || actionsHeight !== lastActionsHeight) {
+      lastActionsHeight = actionsHeight
       lastWidth = w
       lastHeight = h
       Object.assign(lens, { left: -w / 2, right: w / 2, top: h / 2, bottom: -h / 2 })
@@ -185,40 +239,26 @@ export function makeSurprise(room, camera, environment, reduced, initial) {
       link.style.width = width + 'px'
       link.style.height = width * ratio + 'px'
       link.style.marginTop = -offset + 'px'
-      back.style.marginTop = (width * ratio) / 2 + 20 - offset + 'px'
+      actions.style.top = h / 2 + (width * ratio) / 2 + 15 - offset + 'px'
     }
-    phase = clamp(phase + ((closing ? -1 : 1) * dt) / (reduced ? 0.085 : closing ? 0.54 : 1.04))
+    phase = clamp(phase + ((closing ? -1 : 1) * dt) / (reduced ? 0.085 : closing ? 0.78 : 2.64))
     hinge.rotation.x = -1.95 * ease(0, 0.29, phase)
     if (closing && phase === 0) {
       document.body.classList.remove('reading')
       dialog.close()
+      if (direct) window.dispatchEvent(new Event('letter-closed'))
       return
     }
     location()
-    if (phase > 0.22 && !burst && !closing) {
-      if (!reduced) shower(w / 2 + at.x, h / 2 - at.y, 85)
+    if (phase > 0.555 && !burst && !closing) {
+      if (!reduced) shower(w / 2, h * 0.46, 85)
       burst = true
     }
-    const u = ease(0.17, 1, phase),
-      one = 1 - u
-    const fade = ease(0.12, 0.83, phase)
-    veil.material.opacity = fade * 0.72
-    card.visible = u > 0
-    const flying = reduced ? 0 : one
-    card.position.set(
-      at.x * flying,
-      at.y * flying + offset * u + Math.sin(u * pi) * Math.min(96, h * 0.12) * (reduced ? 0 : 1),
-      0,
-    )
-    card.scale.setScalar(Math.max(0.001, (width / 6) * (reduced ? 1 : u)))
-    card.rotation.set(
-      -1.1 * flying + tiltX * u,
-      1.45 * flying + tiltY * u,
-      -0.27 * flying + (reduced ? 0 : 0.013 * Math.sin(t * 1.35) * u),
-    )
-    link.style.visibility = back.style.visibility = phase >= 0.92 && !closing ? 'visible' : 'hidden'
+    veil.material.opacity = ease(0.08, 0.58, phase) * 0.72
+    animate(card, phase, at, w, h, width, offset, t, tiltX, tiltY, reduced)
+    link.style.visibility = actions.style.visibility = phase >= 0.98 && !closing ? 'visible' : 'hidden'
     if (phase === 1 && document.activeElement === dialog)
-      (details.url ? link : back).focus({ preventScroll: true })
+      (details.code ? copy : details.url ? link : back).focus({ preventScroll: true })
     renderer.autoClear = false
     renderer.clearDepth()
     renderer.render(foreground, lens)

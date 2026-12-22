@@ -2,6 +2,12 @@ import { useEffect, useLayoutEffect, useRef, useState, useMemo, forwardRef } fro
 import { createRoot } from 'react-dom/client'
 import {
   original,
+  yarns,
+  motifs,
+  gifts,
+  giftError,
+  hasURL,
+  requiresURL,
   empty,
   ribbons,
   normalizeUrl,
@@ -26,8 +32,10 @@ function readDraft() {
       Number.isInteger(old.ribbon) &&
       (!old.format || ['claw', 'kitchen'].includes(old.format)) &&
       ribbons[old.ribbon]
-    )
+    ) {
+      cleanGift({ ...old, url: '' })
       return old
+    }
   } catch {}
   return original
 }
@@ -130,8 +138,11 @@ const Scene = forwardRef(function Scene({ data, mode, onPreview }, frame) {
   const [loaded, setLoaded] = useState(false)
   const latest = useRef(onPreview)
   latest.current = onPreview
-  const page = useMemo(() => giftPage(template, data), [])
-  const editing = mode === 'edit' || mode === 'share'
+  const page = useMemo(
+    () => giftPage(template, mode === 'receive' ? data : { ...empty, format: data.format }),
+    [],
+  )
+  const editing = mode === 'edit' || mode === 'share' || mode === 'design'
   useLayoutEffect(() => {
     const el = frame.current
     const win = el.contentWindow
@@ -139,6 +150,8 @@ const Scene = forwardRef(function Scene({ data, mode, onPreview }, frame) {
       const slot = document.getElementById('preview-space')?.getBoundingClientRect()
       const x = editing && slot ? (slot.left + slot.width / 2) / el.clientWidth : 0.5
       win.winterScene?.configure(data, editing ? 'edit' : mode, x)
+      win.document.body?.classList.toggle('designing', mode === 'design')
+      if (mode === 'letter') win.winterScene?.letter()
     }
     const ready = () => {
       sync()
@@ -171,16 +184,23 @@ const Scene = forwardRef(function Scene({ data, mode, onPreview }, frame) {
 function Editor({ draft, setDraft, onWrap, onPreview }) {
   const [error, setError] = useState('')
   const urlField = useRef(null)
+  const kind = draft.kind || 'link'
   const colorLabel = draft.format === 'claw' ? 'Gift box color' : 'Ribbon color'
   const change = (field) => (e) => {
-    const value = e.target.value
-    if (field === 'url') setError('')
+    const value = ['code', 'voucher'].includes(field)
+      ? e.target.value.replace(/[\u0000-\u001f\u007f\u202a-\u202e\u2066-\u2069]/gu, '')
+      : e.target.value
+    setError('')
     setDraft((old) => ({ ...old, [field]: value }))
   }
+  const invalidLink =
+    hasURL(kind) && (normalizeUrl(draft.url) === null || (requiresURL(kind) && !draft.url.trim()))
   const verify = () => {
-    if (normalizeUrl(draft.url) !== null) return true
-    setError('Use a web address like https://example.com.')
-    urlField.current.focus()
+    const message = giftError(draft)
+    if (!message) return true
+    setError(message)
+    const field = invalidLink ? urlField.current : document.querySelector('[name="' + kind + '"]')
+    field?.focus()
     return false
   }
   return (
@@ -252,43 +272,106 @@ function Editor({ draft, setDraft, onWrap, onPreview }) {
           placeholder="Write something just for them…"
         />
       </label>
-      <label className="url">
-        Gift link <small>(optional)</small>
-        <span className="url-input">
-          <Icon name="link" />
+      <div className="gift-type">
+        <label htmlFor="gift-type">Digital gift</label>
+        <select
+          id="gift-type"
+          value={kind}
+          onChange={(e) => {
+            const next = e.target.value
+            setError('')
+            setDraft({
+              ...draft,
+              kind: next,
+              url: next === 'link' && kind === 'code' ? draft.url : '',
+              code: '',
+              voucher: '',
+            })
+          }}
+        >
+          {Object.entries(gifts).map(([v, [text]]) => (
+            <option key={v} value={v}>
+              {text}
+            </option>
+          ))}
+        </select>
+      </div>
+      {kind === 'code' && (
+        <label className="extra">
+          Redeem code
           <input
-            ref={urlField}
-            type="text"
-            inputMode="url"
-            name="url"
-            aria-label="Gift link"
-            spellCheck="false"
+            name="code"
+            aria-invalid={Boolean(error) && !invalidLink}
+            aria-describedby={error && !invalidLink ? 'gift-error' : undefined}
+            autoCapitalize="off"
+            autoCorrect="off"
             autoComplete="off"
-            maxLength={limits.url}
-            placeholder="https://…"
-            value={draft.url}
-            onChange={change('url')}
-            aria-invalid={Boolean(error)}
-            aria-describedby={error ? 'url-error' : undefined}
+            spellCheck="false"
+            value={draft.code || ''}
+            maxLength={80}
+            onChange={change('code')}
+            placeholder="Enter an existing gift card code"
           />
-          {draft.url && (
-            <button
-              type="button"
-              className="erase"
-              onClick={() => {
-                setDraft({ ...draft, url: '' })
-                setError('')
-                urlField.current.focus()
-              }}
-              aria-label="Remove gift link"
-            >
-              <Icon name="x" />
-            </button>
-          )}
-        </span>
-      </label>
+          <small>Anyone with the gift link can use this code. Share it privately.</small>
+        </label>
+      )}
+      {kind === 'voucher' && (
+        <label className="extra">
+          Good for
+          <input
+            name="voucher"
+            aria-invalid={Boolean(error)}
+            aria-describedby={error ? 'gift-error' : undefined}
+            maxLength={90}
+            value={draft.voucher || ''}
+            placeholder="A homemade dinner for two"
+            onChange={change('voucher')}
+          />
+        </label>
+      )}
+      {hasURL(kind) && (
+        <label className="url">
+          {kind === 'code' ? 'Redemption link' : kind === 'link' ? 'Gift link' : gifts[kind][0] + ' link'}{' '}
+          {!requiresURL(kind) && <small>(optional)</small>}
+          <span className="url-input">
+            <Icon name="link" />
+            <input
+              ref={urlField}
+              type="text"
+              inputMode="url"
+              name="url"
+              aria-label={
+                kind === 'code' ? 'Redemption link' : kind === 'link' ? 'Gift link' : gifts[kind][0] + ' link'
+              }
+              spellCheck="false"
+              autoComplete="off"
+              maxLength={limits.url}
+              placeholder="https://…"
+              value={draft.url}
+              onChange={change('url')}
+              aria-invalid={Boolean(error) && invalidLink}
+              aria-describedby={error && invalidLink ? 'gift-error' : undefined}
+            />
+            {draft.url && (
+              <button
+                type="button"
+                className="erase"
+                onClick={() => {
+                  setDraft({ ...draft, url: '' })
+                  setError('')
+                  urlField.current.focus()
+                }}
+                aria-label="Remove gift link"
+              >
+                <Icon name="x" />
+              </button>
+            )}
+          </span>
+          {requiresURL(kind) && <small>Use a link your recipient can access.</small>}
+        </label>
+      )}
       {error && (
-        <p role="alert" id="url-error">
+        <p role="alert" id="gift-error">
           {error}
         </p>
       )}
@@ -311,8 +394,8 @@ function Editor({ draft, setDraft, onWrap, onPreview }) {
         </div>
       </div>
       <button className="primary" type="submit">
-        <Icon name="gift" />
-        Wrap &amp; share
+        <Icon name="edit" />
+        Design card
       </button>
       <button
         className="mobile-preview text-button"
@@ -327,7 +410,115 @@ function Editor({ draft, setDraft, onWrap, onPreview }) {
     </form>
   )
 }
-function Share({ data, onEdit, onNew, onPreview }) {
+function Design({ data, draft, setDraft, frame, onBack, onWrap, onLetter, onPreview }) {
+  const canvas = useRef(null),
+    patches = useRef([])
+  const [ready, setReady] = useState(false)
+  const tone = data.yarn || 0,
+    illustration = data.motif || 0
+  useEffect(() => {
+    let stopped = false
+    const el = frame.current
+    async function draw() {
+      const art = el.contentWindow.cardArt
+      if (!art) return
+      await art.ready
+      if (stopped) return
+      const ctx = canvas.current.getContext('2d')
+      ctx.clearRect(0, 0, 1200, 1500)
+      ctx.drawImage(art.paintCard(data), 0, 0)
+      patches.current.forEach((c, i) => {
+        const ctx = c.getContext('2d')
+        ctx.clearRect(0, 0, 150, 150)
+        ctx.drawImage(art.patch(i), 0, 0, 150, 150)
+      })
+      setReady(true)
+    }
+    draw()
+    el.addEventListener('load', draw)
+    return () => {
+      stopped = true
+      el.removeEventListener('load', draw)
+    }
+  }, [data])
+  return (
+    <>
+      <div id="preview-space" className="design-stage">
+        <button
+          type="button"
+          className="swatch-preview"
+          onClick={onLetter}
+          disabled={!ready}
+          aria-label="Preview card animation"
+        >
+          <canvas ref={canvas} width="1200" height="1500" aria-label="Live knitted card preview" />
+        </button>
+      </div>
+      <section className="paper design-controls">
+        <Sprig />
+        <h1>Design card</h1>
+        <div className="colors" role="group" aria-label="Knit color">
+          <strong>
+            Knit color <small>{yarns[tone].name}</small>
+          </strong>
+          <div>
+            {yarns.map((item, i) => (
+              <button
+                type="button"
+                aria-pressed={tone === i}
+                key={item.name}
+                title={item.name}
+                aria-label={item.name}
+                style={{ '--swatch': item.color }}
+                onClick={() => setDraft({ ...draft, yarn: i })}
+              >
+                {tone === i && <Icon name="check" />}
+              </button>
+            ))}
+          </div>
+        </div>
+        <div className="motif-label">Illustration</div>
+        <div className="motifs" role="group" aria-label="Illustration">
+          {motifs.map((item, i) => (
+            <button
+              key={item}
+              aria-pressed={illustration === i}
+              onClick={() => setDraft({ ...draft, motif: i })}
+            >
+              <canvas
+                ref={(el) => {
+                  patches.current[i] = el
+                }}
+                width="150"
+                height="150"
+                aria-hidden="true"
+              />
+              {item}
+            </button>
+          ))}
+        </div>
+        <button className="text-button motion-preview" disabled={!ready} onClick={onLetter}>
+          <Icon name="eye" />
+          Preview card
+        </button>
+        <button className="primary" onClick={onWrap}>
+          <Icon name="gift" />
+          Wrap &amp; share
+        </button>
+        <div className="design-links">
+          <button className="text-button" onClick={onBack}>
+            <Icon name="edit" />
+            Edit gift
+          </button>
+          <button className="text-button" onClick={() => onPreview(true)}>
+            Preview full gift
+          </button>
+        </div>
+      </section>
+    </>
+  )
+}
+function Share({ data, onEdit, onNew, onPreview, onDesign }) {
   const [notice, setNotice] = useState('')
   const linkField = useRef(null)
   const giftUrl = base + '#gift=' + encodeGift(data)
@@ -378,7 +569,12 @@ function Share({ data, onEdit, onNew, onPreview }) {
       <h1>All wrapped!</h1>
       <p className="lead">{data.to ? 'Your gift for ' + data.to + ' is ready.' : 'Your gift is ready.'}</p>
       <h2>Share your gift link</h2>
-      <p>Anyone with the link can open your gift and read your note without signing in.</p>
+      <p>
+        {' '}
+        {data.kind === 'code'
+          ? 'Anyone with this link can read and use the redeem code. Send it privately.'
+          : 'Anyone with the link can open your gift and read your note without signing in.'}
+      </p>
       <div className="copy">
         <input
           ref={linkField}
@@ -410,6 +606,9 @@ function Share({ data, onEdit, onNew, onPreview }) {
           <Icon name="edit" />
           Edit gift
         </button>
+        <button onClick={onDesign} className="text-button">
+          Design
+        </button>
         <button onClick={() => onPreview(true)} className="text-button">
           <Icon name="eye" />
           Preview
@@ -428,7 +627,7 @@ function App() {
   const [previous, setPrevious] = useState('edit')
   const frame = useRef(null)
   const intro = useRef(false)
-  const editing = mode === 'edit' || mode === 'share'
+  const editing = mode === 'edit' || mode === 'share' || mode === 'design'
   const data = useMemo(() => cleanGift({ ...draft, url: normalizeUrl(draft.url) || '' }), [draft])
   useEffect(() => {
     function changed() {
@@ -438,9 +637,11 @@ function App() {
     return () => removeEventListener('hashchange', changed)
   }, [])
   useEffect(() => {
-    if (mode === 'edit')
+    if (mode === 'edit' || mode === 'design')
       try {
-        sessionStorage.setItem(key, JSON.stringify(draft))
+        const { code, ...saved } = draft
+        if (saved.kind === 'code') saved.url = ''
+        sessionStorage.setItem(key, JSON.stringify(saved))
       } catch {}
   }, [draft, mode])
   useLayoutEffect(() => {
@@ -450,10 +651,16 @@ function App() {
       frame.current?.focus()
     }
     if (mode === 'share') document.querySelector('.result')?.scrollIntoView({ block: 'nearest' })
-    if (mode === 'preview' || mode === 'edit') window.scrollTo(0, 0)
+    if (mode !== 'share') window.scrollTo(0, 0)
+    if (mode === 'letter') {
+      const win = frame.current.contentWindow
+      const back = () => setMode('design')
+      win.addEventListener('letter-closed', back)
+      return () => win.removeEventListener('letter-closed', back)
+    }
   }, [mode])
   const preview = (unwrap = false) => {
-    if (normalizeUrl(draft.url) === null) {
+    if (giftError(draft)) {
       document.querySelector('form')?.requestSubmit()
       return
     }
@@ -480,30 +687,59 @@ function App() {
       </main>
     )
   return (
-    <main className={(editing ? 'studio' : 'viewer') + (data.format === 'claw' ? ' arcade' : '')}>
+    <main
+      className={
+        (editing ? 'studio' : 'viewer') +
+        (data.format === 'claw' ? ' arcade' : '') +
+        (mode === 'design' ? ' designing' : '')
+      }
+    >
       <Scene key={data.format || 'kitchen'} ref={frame} data={data} mode={mode} onPreview={preview} />
       {editing && (
         <>
           <Logo />
           <div className="layout">
-            <div id="preview-space">
-              <button className="preview" onClick={() => preview(true)}>
-                {data.format === 'claw' ? 'Play a round' : 'Preview gift'}
-                <svg viewBox="0 0 62 56" aria-hidden="true">
-                  <path d="M3 48Q26 57 42 39Q54 22 37 23C22 23 30 55 49 34Q61 20 48 4M43 20L47 3L60 13" />
-                </svg>
-              </button>
-            </div>
-            {mode === 'share' ? (
-              <Share data={data} onEdit={() => setMode('edit')} onPreview={preview} onNew={startOver} />
+            {mode === 'design' ? (
+              <Design
+                {...{
+                  data,
+                  draft,
+                  setDraft,
+                  frame,
+                  onPreview: preview,
+                  onBack: () => setMode('edit'),
+                  onWrap: () => setMode('share'),
+                  onLetter: () => setMode('letter'),
+                }}
+              />
             ) : (
-              <Editor {...{ draft, setDraft, onPreview: preview, onWrap: () => setMode('share') }} />
+              <>
+                <div id="preview-space">
+                  <button className="preview" onClick={() => preview(true)}>
+                    {data.format === 'claw' ? 'Play a round' : 'Preview gift'}
+                    <svg viewBox="0 0 62 56" aria-hidden="true">
+                      <path d="M3 48Q26 57 42 39Q54 22 37 23C22 23 30 55 49 34Q61 20 48 4M43 20L47 3L60 13" />
+                    </svg>
+                  </button>
+                </div>
+                {mode === 'share' ? (
+                  <Share
+                    onDesign={() => setMode('design')}
+                    data={data}
+                    onEdit={() => setMode('edit')}
+                    onPreview={preview}
+                    onNew={startOver}
+                  />
+                ) : (
+                  <Editor {...{ draft, setDraft, onPreview: preview, onWrap: () => setMode('design') }} />
+                )}
+              </>
             )}
           </div>
         </>
       )}
-      {mode === 'preview' && (
-        <button className="exit" onClick={() => setMode(previous)}>
+      {(mode === 'preview' || mode === 'letter') && (
+        <button className="exit" onClick={() => setMode(mode === 'letter' ? 'design' : previous)}>
           <Icon name="x" />
           Exit preview
         </button>

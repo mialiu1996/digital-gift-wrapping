@@ -1,15 +1,19 @@
 # Snowpost
 
-Snowpost is a React gift creator with an interactive Three.js recipient experience. Open the built `dist/index.html` in a browser to make a gift file, or host it on a static web server to also make links.
+Snowpost is a React gift creator with an interactive Three.js recipient experience. [Open the public creator](https://snowpost-winter-gifts.vercel.app/) or [try the original gift](https://snowpost-winter-gifts.vercel.app/#example). Neither requires an account.
 
 ## Make and share a gift
 
 Enter names, a note of up to 140 characters and an optional web address. The initial address is [Jakob Ulmestrand’s site](https://jakobulmestrand.com/). Change it, clear it, or start a new gift for a blank form. The ribbon and tag update while you edit. Preview the kitchen, then select **Wrap & share**.
 
-- **Download gift** creates a single HTML file with the 3D experience, images, fonts and personal card. Send that file to someone and ask them to open it in a browser with WebGL 2. They can open the gift offline. Following the optional link needs a connection.
-- **Copy link** is available on web hosts. The data is encoded in the URL fragment. Anyone who can open the host and has that URL can read the note. On the existing private deployment, use the downloaded file for recipients without site access.
-- The system share sheet is available in supported browsers. Sharing files depends on browser and operating system support. Some mail clients block HTML attachments.
+- **Copy link** copies a public URL. **Share link** opens the system share sheet on supported devices. Anyone with the full link can read the message. The URL fragment contains the gift data and is decoded in the recipient’s browser. It is not encrypted. There is no public directory of gifts.
+- The private editor and downloaded editor generate the same public links. For an older private link, replace the part before `#gift=` with `https://snowpost-winter-gifts.vercel.app/` and keep the rest intact.
+- **Download offline gift** saves a single HTML file with the 3D experience, images, fonts and personal card. Open it in a browser with WebGL 2. Following the optional link needs an internet connection.
 - Drafts are stored in the editing tab’s session storage when available. Gifts require no database or recipient account in the app. Each link or export captures the gift at the time you create it. Edits do not change previously shared copies. Avoid sensitive information in gifts.
+
+## Hosting
+
+The production Vercel project is `snowpost-winter-gifts`. Publish only the contents of `dist/` there after building. The private ChatGPT Site has its own deployment. Keep the public address stable so old gifts continue working. If moving hosts, update `base` in `src/App.jsx` and rebuild both editors.
 
 ## Run or modify the app
 

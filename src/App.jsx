@@ -14,9 +14,8 @@ import {
 
 const template = SCENE_HTML
 history.scrollRestoration = 'manual'
-const isFile = location.protocol === 'file:'
-const privateHost = location.hostname.endsWith('.chatgpt.site')
-const base = location.origin + location.pathname
+// Private and offline editors also send recipients to the public production app.
+const base = 'https://snowpost-winter-gifts.vercel.app/'
 const key = 'snowpost:draft-1'
 function readDraft() {
   try {
@@ -316,7 +315,6 @@ function Share({ data, onEdit, onNew, onPreview }) {
   function makeFile() {
     return new File([giftPage(template, data)], fileName, { type: 'text/html' })
   }
-  const canShareFile = useMemo(() => canShare && !!navigator.canShare?.({ files: [makeFile()] }), [data])
   async function copy() {
     try {
       if (!navigator.clipboard) throw Error()
@@ -341,14 +339,10 @@ function Share({ data, onEdit, onNew, onPreview }) {
   }
   async function share() {
     try {
-      await navigator.share(
-        canShareFile
-          ? { files: [makeFile()], title: 'A little winter gift' }
-          : { url: giftUrl, title: 'A little winter gift' },
-      )
-      setNotice('Share menu closed.')
+      await navigator.share({ url: giftUrl, title: 'A little winter gift' })
+      setNotice('Gift link shared.')
     } catch (e) {
-      if (e.name !== 'AbortError') setNotice('Sharing is unavailable here. Download the gift file instead.')
+      if (e.name !== 'AbortError') setNotice('Use Copy link to share your gift instead.')
     }
   }
   return (
@@ -358,44 +352,34 @@ function Share({ data, onEdit, onNew, onPreview }) {
       <p className="lead">
         {data.to ? 'Your gift for ' + data.to + ' is ready.' : 'Your winter gift is ready.'}
       </p>
-      <h2>Send the gift file</h2>
-      <p>They can open the file in a browser without signing in. The 3D room works offline.</p>
-      <button className="primary" onClick={download}>
-        <Icon name="download" />
-        Download gift
-      </button>
-      {!isFile && (
-        <>
-          <h2>Share a link</h2>
-          <p>
-            {privateHost
-              ? 'This site is private. Only people with access can open the link.'
-              : 'Anyone with access to this site and the link can read your note.'}
-          </p>
-          <div className="copy">
-            <input
-              ref={linkField}
-              readOnly
-              aria-label="Gift link to share"
-              value={giftUrl}
-              onFocus={(e) => e.target.select()}
-            />
-            <button onClick={copy}>
-              <Icon name="copy" />
-              Copy link
-            </button>
-          </div>
-        </>
-      )}
-      {canShare && (canShareFile || !isFile) && (
-        <button className="native text-button" onClick={share}>
+      <h2>Share your gift link</h2>
+      <p>Anyone with the link can open your gift and read your note without signing in.</p>
+      <div className="copy">
+        <input
+          ref={linkField}
+          readOnly
+          aria-label="Gift link to share"
+          value={giftUrl}
+          onFocus={(e) => e.target.select()}
+        />
+        <button onClick={copy}>
+          <Icon name="copy" />
+          Copy link
+        </button>
+      </div>
+      {canShare && (
+        <button className="primary" onClick={share}>
           <Icon name="share" />
-          {canShareFile ? 'Share file' : 'Share link'}
+          Share link
         </button>
       )}
       <p className="notice" role="status">
         {notice}
       </p>
+      <button className="text-button offline" onClick={download}>
+        <Icon name="download" />
+        Download offline gift
+      </button>
       <div className="result-actions">
         <button onClick={onEdit} className="text-button">
           <Icon name="edit" />

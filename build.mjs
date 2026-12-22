@@ -47,7 +47,7 @@ const appCode = await bundle('src/App.jsx', {
 })
 const css = (await read('src/styles.css')).replaceAll('CAVEAT_FONT', font).replaceAll('NUNITO_FONT', sans)
 const app =
-  '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#153a62"><meta name="referrer" content="no-referrer"><title>Snowpost · A little winter gift</title><style>' +
+  '<!doctype html><html lang="en"><head><meta charset="utf-8"><meta name="viewport" content="width=device-width, initial-scale=1, viewport-fit=cover"><meta name="theme-color" content="#153a62"><meta name="referrer" content="no-referrer"><meta name="description" content="Make a snowy 3D gift with a personal note, a tiny kitchen and a surprise inside. No sign-in needed."><meta property="og:title" content="Snowpost · A little winter gift"><meta property="og:description" content="Unwrap a snowy little world in your browser."><title>Snowpost · A little winter gift</title><style>' +
   css +
   '</style></head><body><div id="root"></div><script>' +
   appCode +

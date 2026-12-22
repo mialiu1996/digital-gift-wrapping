@@ -427,6 +427,7 @@ textarea {
   gap: 8px;
 }
 .copy input {
+  min-width: 0;
   flex: 1;
   margin: 0;
   font-size: 0.9rem;
@@ -451,8 +452,8 @@ textarea {
   min-height: 38px;
   margin: 10px 0 6px;
 }
-.native {
-  margin: 10px auto 0;
+.offline {
+  margin: 0 auto 16px;
 }
 .invalid {
   height: 100svh;
